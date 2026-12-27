@@ -190,6 +190,9 @@ def register(app):
             return jsonify({"native": True})
         e = Path(tr["rel"]).suffix.lower()
         native = e in NATIVE_EXT and (e != ".m4a" or tr["codec"] in ("AAC", "M4A"))
+        # el navegador abre FLAC y WAV, pero al cambiar de <audio> deja un hueco: sin crossfade van por el motor
+        if native and e in (".flac", ".wav") and request.args.get("gapless") == "1" and shutil.which(_tools()[0]):
+            native = False
         return jsonify({"native": native, "dur": tr["dur"] or 0, "gain": _rg(tr["rel"])})
 
     @app.post("/_local/api/ffplay/play")

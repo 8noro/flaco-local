@@ -1801,7 +1801,7 @@ const nxtI=()=>S.jam?(S.idx+1<S.queue.length?S.idx+1:-1):nextIndex();
 const nxtI2=()=>S.jam?(S.idx+2<S.queue.length?S.idx+2:-1):(S.repeat===1&&S.order.length<3?-1:nextIndex(2));
 const contPair=ni=>{const a=S.queue[S.idx],b=S.queue[ni];return !!(a&&b&&a.album_id===b.album_id&&(a.kind||'').includes('continuous'))};
 async function prep(ni){const t=S.queue[ni];try{const plan=await getPlan(t),o=pick(plan);if(!o.heavy)fetch('/api/prepare',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({track:t.id,q:o.id})}).catch(()=>{})}catch(e){}}   /* liviano: el servidor lo va dejando listo (transcode) bien antes de pedirlo */
-function maybePreload(){FC.ahead();if(!S.cont&&!S.jam&&!XF.on())return;   /* con crossfade la siguiente se precarga aunque «Reproducción continua» este apagada */const a=A();if(!a.duration||!isFinite(a.duration)||S.preloadedFor===S.idx||(S.pfRetry&&Date.now()<S.pfRetry))return;const ni=nxtI();if(ni<0||(S.repeat===2&&!S.jam)||(a._vs&&VS.inStream(a,ni)))return;
+function maybePreload(){FC.ahead();if(!S.cont&&!S.jam&&!XF.on()&&!xfConsec(S.queue[S.idx],S.queue[nxtI()]))return;   /* con crossfade la siguiente se precarga aunque «Reproducción continua» este apagada */const a=A();if(!a.duration||!isFinite(a.duration)||S.preloadedFor===S.idx||(S.pfRetry&&Date.now()<S.pfRetry))return;const ni=nxtI();if(ni<0||(S.repeat===2&&!S.jam)||(a._vs&&VS.inStream(a,ni)))return;
  let end=0;try{end=a.buffered.length?a.buffered.end(a.buffered.length-1):0}catch(e){}
  /* transcodeo del servidor: se pide apenas suena el tema (las dos siguientes), asi nunca se llega al final con la siguiente sin lista */
  if(S.prepFor!==S.idx){S.prepFor=S.idx;prep(ni);const n2=nxtI2();if(n2>=0&&n2!==ni)prep(n2)}
@@ -1809,7 +1809,7 @@ function maybePreload(){FC.ahead();if(!S.cont&&!S.jam&&!XF.on())return;   /* con
  const rem=a.duration-a.currentTime;
  if(end>=a.duration-1.5||rem<(contPair(ni)?240:120)||end-a.currentTime>=30){S.preloadedFor=S.idx;preload(ni)}}
 function onEnded(a){if(NY.run&&NY.armed)return;if(a!==A()||!a._t||S.xfade)return;if(S.jam){const oi=S.idx,ni=nxtI(),b=B();if(ni>=0&&b._t&&b._t===S.queue[ni]&&b.src&&b.readyState>=2){gl('swap tras ended (jam): hubo hueco');swap(ni);S.jam.pend={from:oi,to:ni,until:Date.now()+5000}}jamAct('ended',{idx:oi});return}if(S.repeat===2){lsFlush();S.counted=0;S.vcounted=0;a.currentTime=0;a.play();return}const ni=nextIndex();if(ni<0){lsFlush();ui.playState();S.afRetry=0;autoFill().then(n=>{if(n&&S.order.indexOf(S.idx)<S.order.length-1&&A().paused){const n2=nextIndex();if(n2>=0)playIdx(n2)}});return}
- const b=B();if(b._t&&b._t===S.queue[ni]&&b.src&&b.readyState>=2){gl('swap tras ended: hubo hueco',{ready:b.readyState});swap(ni)}else{gl('playIdx: la siguiente no estaba precargada',{precargada:!!b._t,ready:b.readyState,descarga:FC.nx?{id:FC.nx.id,have:FC.nx.have,size:FC.nx.size,kbs:Math.round((FC.nx.rate||0)/1000)}:null});playIdx(ni)}}
+ const b=B();if(b._t&&b._t===S.queue[ni]&&b.src&&b.readyState>=2){gl(b._ff?'empalme del motor de audio':'swap tras ended: hubo hueco',{ready:b.readyState});swap(ni)}else{gl('playIdx: la siguiente no estaba precargada',{precargada:!!b._t,ready:b.readyState,descarga:FC.nx?{id:FC.nx.id,have:FC.nx.have,size:FC.nx.size,kbs:Math.round((FC.nx.rate||0)/1000)}:null});playIdx(ni)}}
 const next=()=>{if(S.jam)return jamAct('next');const n=nextIndex();if(n>=0)playIdx(n)},prev=()=>{if(S.jam)return jamAct('prev');if(A().currentTime>4){A().currentTime=0;return}const n=nextIndex(-1);if(n>=0)playIdx(n)};
 const seekTo=t=>{if(S.jam)jamAct('seek',{pos:t});else A().currentTime=t};
 const toggle=()=>{if(S.jam){if(S.queue.length)jamAct(A().paused?'play':'pause');return}const a=A();if(!S.cur)return;if(!a.src){const at=S.resumeAt;S.resumeAt=0;playIdx(S.idx,at);return}if(a.error){if(!a.paused){PE.stop();a.pause();return}PE.reset();playIdx(S.idx,a.currentTime||0);return}a.paused?a.play().catch(()=>{}):a.pause()};
@@ -3888,7 +3888,8 @@ const gW=(()=>{let w=null,rate=250;
  return {set,ok:()=>!!w}})();
 function gapTick(){if(XF.run){XF.step();gW.set(XF.paused?250:40);return}if(NY.run&&NY.armed)return;const a=A();if(a._vs&&!a.paused)vsTick(a);const vq=a._vs?40:(XF.on()?(XF.mwait?20:100):250);
  if(XF.on()&&XF.check(a)){gW.set(40);return}
- if((!S.cont&&!S.jam)||S.xfade||(S.repeat===2&&!S.jam)){gW.set(vq);return}if(a.paused||a.ended||!a.duration||!isFinite(a.duration)){gW.set(vq);return}
+ if((!S.cont&&!S.jam&&!xfConsec(S.queue[S.idx],S.queue[nxtI()]))||S.xfade||(S.repeat===2&&!S.jam)){gW.set(vq);return}if(a.paused||a.ended||!a.duration||!isFinite(a.duration)){gW.set(vq);return}
+ if(a._ff&&B()._ff)return;   /* los dos van por el motor de audio: el empalme lo hace el, muestra a muestra */
  const rem=remNow(a);gW.set(rem<1.6?8:vq);if(rem>.8)return;const ni=nxtI();if(ni<0)return;if(a._vs&&VS.inStream(a,ni))return;const b=B();
  if(!(b._t&&b._t===S.queue[ni]&&b.src&&b.paused&&b.readyState>=3))return;if(rem<=S.lat+.004)crossover(ni)}
 

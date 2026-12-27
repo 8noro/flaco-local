@@ -1,5 +1,11 @@
 # Log FLACo! Local
 
+## 3.69
+- Sin pausa entre temas: el reloj del cruce ya no dispara sobre temas del motor de audio (cortaba el final y tiraba el empalme).
+- FLAC y WAV van por el motor cuando el crossfade está apagado. Las pistas consecutivas se precargan siempre.
+- Codekk+ 2.2: ALAC, AIFF, WavPack, APE, TTA, TAK y WMA quedan en el motor si hay ffmpeg.
+- Probado en Linux comparando muestra a muestra. Pendiente: probar en Windows (waveOut).
+
 ## 3.68
 - API: un token válido ya no queda bloqueado cuando otro cliente falla el token.
 - MPRIS: la tapa del tema actual se ve en el widget y la barra de tareas.

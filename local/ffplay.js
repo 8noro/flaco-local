@@ -6,7 +6,9 @@ const nat={};['src','currentSrc','currentTime','duration','paused','ended','volu
 const play0=P.play,pause0=P.pause,load0=P.load,rm0=Element.prototype.removeAttribute;
 let owner=null,up=null,chain=null;   /* up: el <audio> precargado; chain: tema que el servidor ya empalmó */
 const post=(u,b)=>fetch(API+u,{method:'POST',headers:{'Content-Type':'application/json'},body:b&&JSON.stringify(b)});
-const xfading=()=>{try{return !!XF.on()}catch(e){return false}};
+const xfading=()=>{try{if(!XF.on())return false;const a=S.queue[S.idx],b=up&&up._t;
+  return !(b&&(xfConsec(a,b)||VS.isC(a)&&a.album_id===b.album_id))}catch(e){return false}};
+const gapless=()=>{try{return XF.on()?0:1}catch(e){return 1}};
 let sending=false;   /* un solo pedido a la vez: siempre gana el último valor */
 function sendVol(){const a=owner,f=a&&a._ff;if(!f||sending)return;const v=master(a);if(v===f.vol)return;
   f.vol=v;sending=true;post('volume',{volume:v}).catch(()=>{}).finally(()=>{sending=false;sendVol()})}
@@ -38,7 +40,7 @@ function halt(a){const f=a._ff;f.pos=pos(f);f.paused=true;f.n++;if(owner===a)fet
 function drop(a){if(up===a){up=null;const o=owner&&owner._ff;if(o&&o.id)post('next',{id:o.id,track:0})}if(a._ff){halt(a);if(owner===a)owner=null;a._ff=null}}
 const def=(k,get,set)=>Object.defineProperty(P,k,{configurable:true,enumerable:true,get:function(){return this._ff?get(this._ff):nat[k].get.call(this)},set:set});
 def('src',f=>f.url,function(u){const m=RE.exec(String(u));drop(this);let i=null;
-  if(m){const x=new XMLHttpRequest();x.open('GET',API+'info?track='+m[1],false);x.send();i=JSON.parse(x.responseText)}
+  if(m){const x=new XMLHttpRequest();x.open('GET',API+'info?track='+m[1]+'&gapless='+gapless(),false);x.send();i=JSON.parse(x.responseText)}
   this._rg=i?i.gain??1:1;nat.volume.set.call(this,(this._vol??nat.volume.get.call(this))*this._rg);
   if(!i||i.native){nat.src.set.call(this,u);return}
   rm0.call(this,'src');load0.call(this);
