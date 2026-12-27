@@ -1,5 +1,9 @@
 # Log FLACo! Local
 
+## 3.68
+- API: un token válido ya no queda bloqueado cuando otro cliente falla el token.
+- MPRIS: la tapa del tema actual se ve en el widget y la barra de tareas.
+
 ## 3.67
 - Idiomas: corregidos el título de CD, la tienda de plugins, el reproductor en Ajustes y el aviso «Reanudar», revisando la app abierta.
 
