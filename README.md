@@ -3,11 +3,11 @@
   <h1>FLACo! Local</h1>
   <p>La interfaz de <strong>FLACo! 4.0</strong> corriendo 100% en tu PC: tu biblioteca, CD, DVD, letras, visualizadores y plugins, sin servidor ni cuenta.</p>
   <p>
-    <img src="https://img.shields.io/badge/Linux-disponible-8b5cf6?style=for-the-badge&logo=linux&logoColor=white" alt="Linux disponible">
-    <img src="https://img.shields.io/badge/Windows-experimental-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="Windows experimental">
-    <img src="https://img.shields.io/badge/macOS-sin%20soporte-555?style=for-the-badge&logo=apple&logoColor=white" alt="macOS sin soporte">
+    <img src="https://img.shields.io/badge/Linux-disponible-8b5cf6?style=for-the-badge" alt="Linux disponible">
+    <img src="https://img.shields.io/badge/Windows-experimental-0078D4?style=for-the-badge" alt="Windows experimental">
+    <img src="https://img.shields.io/badge/macOS-sin%20soporte-555?style=for-the-badge" alt="macOS sin soporte">
     <img src="https://img.shields.io/badge/Python-3.12+-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.12+">
-    <img src="https://img.shields.io/badge/Versi%C3%B3n-1.0-8b5cf6?style=for-the-badge" alt="Versión 1.0">
+    <img src="https://img.shields.io/badge/Version-1.0-8b5cf6?style=for-the-badge" alt="Versión 1.0">
     <a href="./LICENSE"><img src="https://img.shields.io/badge/Licencia-OCL%201.1-47848f?style=for-the-badge" alt="Licencia OCL 1.1"></a>
   </p>
 </div>
