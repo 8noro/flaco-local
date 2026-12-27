@@ -19,7 +19,7 @@ if [ "${1:-}" = "--quitar" ]; then
 fi
 
 if command -v pacman >/dev/null; then
-  PKGS=(python python-flask python-numpy python-mutagen python-gobject python-cairo vlc vlc-plugins-all gtk3 librsvg webkit2gtk-4.1 curl udisks2 gst-plugins-base gst-plugins-good gst-plugins-bad gst-libav gst-plugin-gtk libdvdnav libdvdread libdvdcss ffmpeg cdparanoia libcdio)
+  mapfile -t PKGS < <(tr -s ' \t\r' '\n' < "$SRC/paquetes-arch.txt" | sed '/^$/d')
   MISSING=()
   for p in "${PKGS[@]}"; do pacman -Qq "$p" >/dev/null 2>&1 || pacman -T "$p" >/dev/null 2>&1 || MISSING+=("$p"); done
   if [ ${#MISSING[@]} -gt 0 ]; then
@@ -41,8 +41,9 @@ for p in "$APP"/plugins/*; do
   n="$(basename "$p")"
   if [ ! -e "$SRC/plugins/$n" ] && [ ! -e "$ADD/$n" ]; then mv "$p" "$ADD/"; fi
 done
-rm -rf "$APP/local" "$APP/flaco_core" "$APP/flaco_local" "$APP/plugins"
-cp -r "$SRC/flaco.py" "$SRC/local" "$SRC/flaco_core" "$APP/"
+rm -rf "$APP/local" "$APP/flaco_core" "$APP/flaco_local" "$APP/plugins" "$APP/.update"
+cp -r "$SRC/flaco.py" "$SRC/actualizador.py" "$SRC/local" "$SRC/flaco_core" "$APP/"
+cp -r "$SRC/widget" "$SRC/flaco-local-ctl" "$SRC/paquetes-arch.txt" "$SRC/requirements-windows.txt" "$APP/"
 cp -r "$SRC/plugins" "$APP/"
 find "$APP" -name __pycache__ -type d -exec rm -rf {} +
 cp "$SRC/local/icon.svg" "$ICON"

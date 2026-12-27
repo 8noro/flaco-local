@@ -7,7 +7,7 @@ import sys
 import threading
 from pathlib import Path
 
-from . import DEV_VERSION, VERSION, api as local_api, archivo, cd, config, datos, ffplay, letras, updates, vista, viz
+from . import DEV_VERSION, VERSION, api as local_api, archivo, cd, config, datos, desarrollador, ffplay, letras, updates, vista, viz
 from . import dvd, enlaces, eventos, plugins, soportes
 
 TOKEN = secrets.token_urlsafe(24)
@@ -221,16 +221,11 @@ def _install_hooks(app, port):
         print("reproductor:", str(d.get("msg", ""))[:500].replace("\n", " "))
         return jsonify({"ok": True})
 
-    @app.get("/_local/api/updates")
-    def local_updates():
-        cfg = config.load()
-        return jsonify(updates.check(developer_mode=cfg["developer_mode"], force=request.args.get("fresh") == "1"))
-
     @app.get("/_local/api/status")
     def local_status():
         cfg = config.load()
         return jsonify({**STATUS, "folders": cfg["folders"], "lrclib": cfg["lrclib"], "custom_api": cfg["custom_api"], "version": VERSION, "dev_version": DEV_VERSION,
-                        "close_to_tray": cfg["close_to_tray"], "developer_mode": cfg["developer_mode"], "replaygain": cfg["replaygain"], "archive_url": cfg["archive_url"], "api": {**cfg["api"], **API.status()}})
+                        "close_to_tray": cfg["close_to_tray"], "developer_mode": desarrollador.enabled(), "dev_available": bool(desarrollador.CLIENT_ID), "dev_signed_in": desarrollador.signed_in(), "replaygain": cfg["replaygain"], "archive_url": cfg["archive_url"], "api": {**cfg["api"], **API.status()}})
 
     @app.post("/_local/api/apitoken")
     def local_api_token():
@@ -247,11 +242,6 @@ def _install_hooks(app, port):
         d = request.get_json(silent=True) or {}
         API.bridge.reply(d.get("id"), d.get("result"))
         return jsonify({"ok": True})
-
-    @app.get("/_local/api/updates")
-    def local_updates():
-        cfg = config.load()
-        return jsonify(updates.check(developer_mode=cfg["developer_mode"], force=request.args.get("fresh") == "1"))
 
     @app.get("/_local/os/<any(windows,linux,macos):name>.svg")
     def local_os_icon(name):
@@ -291,6 +281,8 @@ def _install_hooks(app, port):
         if "close_to_tray" in d:
             cfg["close_to_tray"] = bool(d["close_to_tray"])
         if "developer_mode" in d:
+            if d["developer_mode"] and not desarrollador.check(fresh=True):
+                return jsonify({"error": "Developer Mode es solo para colaboradores: iniciá sesión con GitHub"}), 403
             cfg["developer_mode"] = bool(d["developer_mode"])
         if "archive_url" in d:
             u = str(d["archive_url"]).strip()
@@ -315,11 +307,6 @@ def _install_hooks(app, port):
         if "folders" in d:
             rescan()
         return jsonify({"ok": True})
-
-    @app.get("/_local/api/updates")
-    def local_updates():
-        cfg = config.load()
-        return jsonify(updates.check(developer_mode=cfg["developer_mode"], force=request.args.get("fresh") == "1"))
 
     tray = {"open": False}          # lo último que se hizo, por si la lectora no informa
 
@@ -369,11 +356,6 @@ def _install_hooks(app, port):
         datos.reset()
         return jsonify({"ok": True})
 
-    @app.get("/_local/api/updates")
-    def local_updates():
-        cfg = config.load()
-        return jsonify(updates.check(developer_mode=cfg["developer_mode"], force=request.args.get("fresh") == "1"))
-
     @app.post("/_local/api/dvd/play")
     def local_dvd_play():
         device = dvd.find()
@@ -392,11 +374,6 @@ def _install_hooks(app, port):
             return jsonify({"error": "El disco cambió o no está puesto"}), 409
         cd.save_names(d["disc"], d["meta"])
         return jsonify({"ok": True})
-
-    @app.get("/_local/api/updates")
-    def local_updates():
-        cfg = config.load()
-        return jsonify(updates.check(developer_mode=cfg["developer_mode"], force=request.args.get("fresh") == "1"))
 
     @app.get("/_local/api/cd/search")
     def local_cd_search():
@@ -511,11 +488,6 @@ def _install_hooks(app, port):
             os.replace(tmp, likes_file)
         return jsonify({"ok": True})
 
-    @app.get("/_local/api/updates")
-    def local_updates():
-        cfg = config.load()
-        return jsonify(updates.check(developer_mode=cfg["developer_mode"], force=request.args.get("fresh") == "1"))
-
     @app.post("/_local/api/cd/close")
     def local_cd_close():
         err = cd.close_tray()
@@ -538,6 +510,8 @@ def _install_hooks(app, port):
         from flaco_core.inbox import unlock
         return jsonify({"new": unlock(uid[0], "abyss")})
 
+    updates.register(app)
+    desarrollador.register(app)
     archivo.register(app)
     viz.register(app, cd)
     enlaces.register(app, API, rescan)
@@ -561,11 +535,6 @@ def _install_hooks(app, port):
             tmp.write_text(json.dumps(d), "utf-8")
             tmp.replace(file)
             return jsonify({"ok": True})
-
-    @app.get("/_local/api/updates")
-    def local_updates():
-        cfg = config.load()
-        return jsonify(updates.check(developer_mode=cfg["developer_mode"], force=request.args.get("fresh") == "1"))
         try:
             return jsonify(json.loads(file.read_text("utf-8")))
         except (OSError, ValueError):
@@ -575,11 +544,6 @@ def _install_hooks(app, port):
     def local_rescan():
         rescan()
         return jsonify({"ok": True})
-
-    @app.get("/_local/api/updates")
-    def local_updates():
-        cfg = config.load()
-        return jsonify(updates.check(developer_mode=cfg["developer_mode"], force=request.args.get("fresh") == "1"))
 
 def _no_limits():
     """El freno anti-descargas es para un servidor publico: aca cortaba la musica al saltar de tema

@@ -12,6 +12,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import actualizador
+
 def register():
     """Para que la barra de tareas muestre el ícono: el escritorio lo saca de flaco-local.desktop.
     Si no está (se abrió sin instalar), se crea. No pisa uno que ya exista."""
@@ -290,6 +292,18 @@ def main():
             log = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "flaco-local"
             log.mkdir(parents=True, exist_ok=True)
             sys.stdout = sys.stderr = open(log / "flaco.log", "w", encoding="utf-8", buffering=1)
+    if os.environ.pop("FLACO_RECARGA", None):
+        import time
+        time.sleep(2)                    # que la anterior termine de cerrarse
+    estado = actualizador.boot()         # había una actualización lista (o una que no arrancó)
+    if estado == "reabrir":
+        actualizador.unlock()
+        actualizador.relaunch()
+        return
+    if estado == "ocupada":              # otra copia está estrenando versión: no tocar nada
+        from local import single as otra
+        otra.send("show")
+        return
     ap = argparse.ArgumentParser(description="FLACo! Local")
     ap.add_argument("carpetas", nargs="*", help="carpetas de música para agregar")
     ap.add_argument("--navegador", action="store_true", help="usar el navegador en vez de la ventana propia")
@@ -313,6 +327,7 @@ def main():
     args.carpetas = [c for c in args.carpetas if c not in paquetes]
     instalar_plugin.associate(Path(__file__).resolve())
     if paquetes:
+        actualizador.unlock()           # el instalador de plugins puede quedar esperando: no trabar la app
         for p in paquetes:
             instalar_plugin.run(p)
         return
@@ -328,13 +343,12 @@ def main():
         config.save(cfg)
     if sys.platform != "win32":
         register()
-    if os.environ.pop("FLACO_RECARGA", None):
-        import time
-        time.sleep(2)                    # que la anterior termine de cerrarse
     if single.send("show"):
         print("FLACo! Local ya está abierto: le pedí que se muestre."
               + (" Para que tome las carpetas nuevas, reescaneá en Ajustes." if args.carpetas else ""))
         return
+    if actualizador.begin() and sys.platform != "win32":
+        signal.signal(signal.SIGTERM, lambda *a: sys.exit(0))     # apagar la PC no es una caída
     srv, url = servidor.start(args.port)
     def window():
         if sys.platform == "win32":
@@ -352,9 +366,28 @@ def main():
     srv.shutdown()
     from local import plugins
     if plugins.RESTART:
+        actualizador.abandon()
+        actualizador.unlock()
         opciones = [a for a in sys.argv[1:] if a != "--oculta"]
         subprocess.Popen([sys.executable, "-X", "utf8", str(Path(__file__).resolve()), *opciones],
                          env={**os.environ, "FLACO_RECARGA": "1"})
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except KeyboardInterrupt:
+        actualizador.abandon()
+        raise
+    except BaseException as e:
+        if isinstance(e, SystemExit) and e.code in (None, 0):
+            actualizador.abandon()
+            raise
+        # si la versión recién instalada no llega a arrancar, volver a la anterior en el momento
+        if not actualizador.rollback():
+            raise
+        import traceback
+        traceback.print_exc()
+        actualizador.unlock()
+        actualizador.relaunch()
+    else:
+        actualizador.abandon()

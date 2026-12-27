@@ -69,6 +69,28 @@ Si no usás `pacman`, instalá los equivalentes de tu distro para:
 
 - **Desinstalar:** ejecutá `instalar-windows.ps1 -Quitar`.
 
+## Actualizaciones
+
+La app comprueba `main` al abrir y ofrece **Actualizar y reiniciar** (también en *Ajustes → Actualizaciones*). Si la versión nueva no arranca, vuelve sola a la anterior. Solo se actualizan copias instaladas; en un clon usá `git pull`.
+
+### Developer Mode
+
+Solo lo puede activar quien tiene permiso de escritura en el repo: *Ajustes → Actualizaciones → Entrar con GitHub*. La GitHub App ya está configurada. Si hubiera que rehacerla:
+
+1. En GitHub → *Settings → Developer settings → GitHub Apps → New GitHub App*. Activá **Enable Device Flow**, sin webhook, solo *Metadata: Read-only*, instalable en **Any account** (si no, los colaboradores no pueden entrar).
+2. Instalá la app en `8noro/flaco-local`.
+3. Copiá el **Client ID** en `CLIENT_ID` (`local/desarrollador.py`). El secreto no se usa.
+
+Frena a quien usa la app, no a quien le modifica el código.
+
+### Publicar una versión
+
+1. Poné el mismo número en `local/__init__.py` y `version.json` (si no coinciden, el actualizador la rechaza).
+2. `DEV_VERSION` / `dev_version` llega a quienes tienen Developer Mode; `VERSION` / `version`, a todos.
+3. Anotá los cambios en `FLACO_LOG.md` bajo `## <dev_version>`: es lo que se muestra en el aviso.
+4. Si hay dependencias nuevas, sumalas a `requirements-windows.txt` o `paquetes-arch.txt`.
+5. Opcional: `"stable_ref": "<sha de 40 caracteres>"` en `version.json` fija el commit que reciben quienes no usan Developer Mode.
+
 ## Uso rápido y atajos
 
 ### Opciones de línea de comandos

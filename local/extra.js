@@ -60,7 +60,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-ar]'
  catch(x){b.disabled=false;toast(x.msg||'No se pudo bajar')}},true);
 
 const API_UI={tok:'',show:false};
-const UPD_UI={res:null,busy:false};
+const UPD_UI={res:null,busy:false,job:null,timer:0};
 async function lcCheckUpdates(fresh,notify){
  if(UPD_UI.busy)return;UPD_UI.busy=true;
  if(S.view.kind==='settings')route();
@@ -68,6 +68,52 @@ async function lcCheckUpdates(fresh,notify){
   if(notify)toast(UPD_UI.res.ok?(UPD_UI.res.update_available?'Hay una actualización disponible':'Estás en la última versión'):'No se pudo comprobar')}
  catch(e){UPD_UI.res={ok:false,error:e.msg||'Error al comprobar'};if(notify)toast('No se pudo comprobar')}
  UPD_UI.busy=false;if(S.view.kind==='settings')route()}
+const updName=u=>u.channel==='dev'?`${u.latest.version} (dev ${u.latest.dev_version})`:u.latest.version;
+const updJob=j=>j.error?'No se pudo actualizar: '+j.error:j.step+(j.step==='Descargando'&&j.percent?' '+j.percent+'%':'');
+/* ventana de aviso: cambios, botón y progreso */
+function updDialog(){const u=UPD_UI.res;if(!u||!u.ok||!u.update_available||document.getElementById('upd-dlg'))return;
+ const d=document.createElement('dialog');d.id='upd-dlg';d.style.cssText='width:min(92vw,520px);box-sizing:border-box;border:0;border-radius:18px;padding:18px;background:var(--s2);color:var(--tx);box-shadow:0 30px 80px rgba(0,0,0,.6)';
+ d.innerHTML=`<h3 style="margin:0 0 4px">FLACo! Local ${esc(updName(u))}</h3>
+  <p class="sub" style="margin:0 0 10px">${u.failed?'Esta versión ya se probó y no arrancó: se volvió a la anterior. ':''}${u.can_install?'La app se reinicia sola al terminar.':'Esta copia no está instalada: actualizala con git pull.'}</p>
+  ${u.notes?`<div style="max-height:40vh;overflow:auto;white-space:pre-wrap;font-size:13px">${esc(u.notes)}</div>`:''}
+  <p data-st class="sub" role="status" style="margin:10px 0 0;word-break:break-word;user-select:text"></p>
+  <p style="display:flex;gap:8px;justify-content:flex-end;margin:14px 0 0"><button class="btn" data-x>Después</button>${u.can_install?'<button class="btn pri" data-up>Actualizar y reiniciar</button>':''}</p>`;
+ document.body.appendChild(d);
+ d.addEventListener('close',()=>{clearInterval(UPD_UI.timer);d.remove()});
+ d.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();
+  if('x' in b.dataset){try{localStorage.setItem('updLater',u.latest.sha)}catch(x){}return d.close()}
+  const st=d.querySelector('[data-st]');b.disabled=true;
+  try{await post('/_local/api/updates/install')}catch(x){st.textContent=x.msg||'No se pudo actualizar';b.disabled=false;return}
+  UPD_UI.timer=setInterval(async()=>{let j;try{j=await api('/_local/api/updates/job')}catch(x){return}
+   st.textContent=updJob(j);if(!j.running){clearInterval(UPD_UI.timer);if(j.error)b.disabled=false}},500)});
+ d.showModal()}
+/* al abrir: comprobar en segundo plano; "Después" no vuelve a preguntar por la misma versión */
+setTimeout(async()=>{await lcCheckUpdates(false);const u=UPD_UI.res;if(!u||!u.ok)return;
+ if(u.rolled_back&&u.failed)return toast('La actualización no arrancó: seguís en la versión anterior');
+ let later='';try{later=localStorage.getItem('updLater')}catch(x){}
+ if(u.update_available&&!u.failed&&later!==u.latest.sha)updDialog()},4000);
+function devRow(s,sw,row){
+ if(!s.dev_available)return row('Developer Mode','Solo para colaboradores del proyecto. Todavía no está configurado en esta versión','');
+ if(!s.dev_signed_in)return row('Developer Mode','Solo para colaboradores del proyecto','<button class="btn" data-la="devlogin">Entrar con GitHub</button>');
+ return row('Developer Mode','Recibí también actualizaciones de desarrollo, no solo las de usuario',`<div style="display:flex;gap:8px;align-items:center"><button class="btn" data-la="devlogout">Cerrar sesión</button>${sw('data-la="devmode"',s.developer_mode,'Developer Mode')}</div>`)}
+/* código para ingresar en github.com y espera de la respuesta */
+async function devDialog(){if(document.getElementById('dev-dlg'))return;
+ let j;try{j=await post('/_local/api/dev/login')}catch(x){return toast(x.msg||'No se pudo conectar con GitHub')}
+ const d=document.createElement('dialog');d.id='dev-dlg';d.style.cssText='width:min(92vw,420px);box-sizing:border-box;border:0;border-radius:18px;padding:18px;background:var(--s2);color:var(--tx);box-shadow:0 30px 80px rgba(0,0,0,.6)';
+ d.innerHTML=`<h3 style="margin:0 0 4px">Entrar con GitHub</h3><p class="sub" style="margin:0">Abrí <b style="user-select:text">${esc(j.url)}</b> e ingresá este código:</p>
+  <p style="font-size:28px;letter-spacing:3px;text-align:center;user-select:text;margin:14px 0">${esc(j.code)}</p>
+  <p data-st class="sub" role="status" style="margin:0">Esperando que lo autorices…</p>
+  <p style="display:flex;justify-content:flex-end;margin:14px 0 0"><button class="btn" data-x>Cancelar</button></p>`;
+ document.body.appendChild(d);let done=false,timer=0;
+ d.addEventListener('close',()=>{clearInterval(timer);d.remove();if(!done)post('/_local/api/dev/cancel').catch(()=>{})});
+ d.addEventListener('click',e=>{if(e.target.closest('[data-x]'))d.close()});
+ timer=setInterval(async()=>{let j;try{j=await api('/_local/api/dev/job')}catch(x){return}
+  if(j.running)return;clearInterval(timer);done=true;
+  if(j.error){d.querySelector('[data-st]').textContent=j.error;d.querySelector('[data-x]').textContent='Cerrar';return}
+  d.close();toast('Developer Mode activado');await lcLoad();route();if(UPD_UI.res)lcCheckUpdates(false)},1500);
+ d.showModal()}
+/* la ventana cargó: si es una versión recién instalada, queda confirmada */
+addEventListener('load',()=>setTimeout(()=>post('/_local/api/updates/ready').catch(()=>{}),1500));
 function updatePanel(s,sw,row){
  const ver=s.developer_mode?`${esc(s.version)} (dev ${esc(s.dev_version)})`:esc(s.version);
  const u=UPD_UI.res;
@@ -75,15 +121,13 @@ function updatePanel(s,sw,row){
  if(UPD_UI.busy)msg='Comprobando…';
  else if(u){
   if(!u.ok)msg='No se pudo comprobar: '+esc(u.error||'sin conexión');
-  else if(u.update_available){
-   const nv=u.channel==='dev'?`${u.latest.version} (dev ${u.latest.dev_version})`:u.latest.version;
-   msg=`<b>Hay una versión nueva: ${esc(nv)}</b> · <a href="${esc(u.repo_url)}" target="_blank" rel="noopener">Ver en GitHub</a>`;
-  }else msg='Estás al día ('+(s.developer_mode?'canal dev':'canal usuario')+')';
+  else if(u.update_available)msg=`<b>Hay una versión nueva: ${esc(updName(u))}</b>`;
+  else msg='Estás al día ('+(s.developer_mode?'canal dev':'canal usuario')+')';
  }
  return `<div class="panel2"><h3>Actualizaciones</h3>
   ${row('Versión instalada',ver,'')}
-  ${row('Developer Mode','Recibí también actualizaciones de desarrollo, no solo las de usuario',sw('data-la="devmode"',s.developer_mode,'Developer Mode'))}
-  ${row('Estado',msg,`<button class="btn" data-la="checkupd"${UPD_UI.busy?' disabled':''}>${ic('refresh','sm')} Buscar</button>`)}</div>`}
+  ${devRow(s,sw,row)}
+  ${row('Estado',msg,`<div>${u&&u.ok&&u.update_available?'<button class="btn pri" data-la="upd">Ver y actualizar</button> ':''}<button class="btn" data-la="checkupd"${UPD_UI.busy?' disabled':''}>${ic('refresh','sm')} Buscar</button></div>`)}</div>`}
 function apiPanel(s,sw,row){const a=s.api;
  return `<div class="panel2"><h3>Ventana</h3>${row('Seguir en la bandeja al cerrar','La música sigue sonando. Para salir: «Salir» en el ícono, o Ctrl+Q',sw('data-la="tray"',s.close_to_tray,'Seguir en la bandeja'))}${row('Volumen parejo (ReplayGain)','Usa las etiquetas de tus archivos. Vale desde el próximo tema',sw('data-la="rg"',s.replaygain,'Volumen parejo'))}</div>
  <div class="panel2"><h3>API local</h3>${row('Activar la API local','Otras apps de tu PC ven qué suena y lo controlan. Solo en 127.0.0.1 y con token',sw('data-la="apilocal"',a.enabled,'API local'))}
@@ -120,7 +164,10 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-la]'
  else if(a==='rg')await lcSave({replaygain:!s.replaygain});
  else if(a==='tray')await lcSave({close_to_tray:!s.close_to_tray});
  else if(a==='devmode'){if(await lcSave({developer_mode:!s.developer_mode})&&UPD_UI.res)lcCheckUpdates(false)}
+ else if(a==='devlogin')return devDialog();
+ else if(a==='devlogout'){try{await post('/_local/api/dev/logout')}catch(x){toast('No se pudo cerrar la sesión')}await lcLoad();if(UPD_UI.res)lcCheckUpdates(false)}
  else if(a==='checkupd')return lcCheckUpdates(true,true);
+ else if(a==='upd')return updDialog();
  else if(a==='apilocal')await lcSave({api:{enabled:!s.api.enabled}});
  else if(a==='apiport'){if(await lcSave({api:{port:$('#apiport').value}}))toast('Puerto guardado')}
  else if(a==='tokshow'||a==='tokcopy'){API_UI.tok=(await post('/_local/api/apitoken')).token;if(a==='tokshow')API_UI.show=!API_UI.show;else{try{await navigator.clipboard.writeText(API_UI.tok);toast('Token copiado')}catch(x){API_UI.show=true;toast('No pude copiar: seleccionalo a mano')}}}

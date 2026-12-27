@@ -1,0 +1,7 @@
+flask
+mutagen
+numpy
+pywebview
+pystray
+pillow
+python-vlc

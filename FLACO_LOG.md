@@ -1,5 +1,16 @@
 # Log FLACo! Local
 
+## 3.56
+- Developer Mode solo para colaboradores: se entra con GitHub y se comprueba el permiso de escritura.
+- Bug: una versión con la ventana rota quedaba instalada; ahora se confirma recién cuando la ventana carga.
+- Bug: un doble clic al estrenar versión la revertía con la app abriéndose.
+- Bug: cerrar mientras cargaba, o abrir un .flacpl, revertía una actualización buena.
+
+## 3.55
+- Actualizador (Linux y Windows): avisa al abrir, «Actualizar y reiniciar», baja el commit de main, verifica, cambia al reiniciar y vuelve atrás si no arranca.
+- Bug: la app no arrancaba (la ruta de updates estaba 8 veces) y GET /_local/api/resume quedaba sin respuesta.
+- Hace falta instalar una vez a mano (install.sh o instalar-windows.bat). Sin probar en Windows ni en una PC real.
+
 ## 3.54
 - Bug (Franche, Windows): [WinError 5] al desinstalar/actualizar un plugin con DLL (Codek Pack +). Cada paquete se descomprime en _unpacked/<origen>/<id>/<hash>-n; lo trabado se borra en otro arranque.
 - Bug: crujidos al mover el volumen con Morph encendido (GainNode sin rampa).
