@@ -4747,19 +4747,32 @@ init();
 })();
 </script>
 <script>
-/* Idioma (es/en por país) + teclado en tarjetas + diálogo nativo (cancel) */
+/* Idioma (extensible con flags y porcentaje) + teclado en tarjetas + diálogo nativo (cancel) */
 (()=>{
 const g=k=>{try{return localStorage.getItem(k)}catch(e){return null}},w=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const ES=new Set(['AR','BO','CL','CO','CR','CU','DO','EC','SV','GQ','GT','HN','MX','NI','PA','PY','PE','PR','UY','VE','ES']);
-const pref=()=>{const p=g('flaco_lang');return p==='es'||p==='en'?p:'auto'};
+const FLAGS={
+ es:'<svg viewBox="0 0 18 12" width="16" height="11" aria-hidden="true" style="vertical-align:-1px;border-radius:2px"><rect width="18" height="12" fill="#c60b1e"/><rect y="3" width="18" height="6" fill="#ffc400"/></svg>',
+ en:'<svg viewBox="0 0 18 12" width="16" height="11" aria-hidden="true" style="vertical-align:-1px;border-radius:2px"><rect width="18" height="12" fill="#b22234"/><path d="M0 2h18M0 5h18M0 8h18M0 11h18" stroke="#fff" stroke-width="1"/><rect width="8" height="6.5" fill="#3c3b6e"/></svg>',
+ pt:'<svg viewBox="0 0 18 12" width="16" height="11" aria-hidden="true" style="vertical-align:-1px;border-radius:2px"><rect width="18" height="12" fill="#009c3b"/><polygon points="9,1.5 16.5,6 9,10.5 1.5,6" fill="#ffdf00"/><circle cx="9" cy="6" r="2.3" fill="#002776"/></svg>',
+ fr:'<svg viewBox="0 0 18 12" width="16" height="11" aria-hidden="true" style="vertical-align:-1px;border-radius:2px"><rect width="6" height="12" fill="#0055a4"/><rect x="6" width="6" height="12" fill="#fff"/><rect x="12" width="6" height="12" fill="#ef4135"/></svg>',
+ de:'<svg viewBox="0 0 18 12" width="16" height="11" aria-hidden="true" style="vertical-align:-1px;border-radius:2px"><rect width="18" height="4" fill="#000"/><rect y="4" width="18" height="4" fill="#dd0000"/><rect y="8" width="18" height="4" fill="#ffce00"/></svg>',
+ it:'<svg viewBox="0 0 18 12" width="16" height="11" aria-hidden="true" style="vertical-align:-1px;border-radius:2px"><rect width="6" height="12" fill="#009246"/><rect x="6" width="6" height="12" fill="#fff"/><rect x="12" width="6" height="12" fill="#ce2b37"/></svg>'
+};
+const LANG_CODES=new Set(['es','en']);
+const pref=()=>{const p=g('flaco_lang');return LANG_CODES.has(p)?p:'auto'};
 const pick=()=>{const p=pref();if(p!=='auto')return p;const c=g('flaco_cc');return c?(ES.has(c)?'es':'en'):(/^es(-|$)/i.test(navigator.language||'es')?'es':'en')};
 const L=pick();window.FLACO_LANG=L;document.documentElement.lang=L;
 /* País: lo da Cloudflare (CF-IPCountry) vía /api/geo; se guarda y, si cambia el idioma, se recarga una sola vez */
 if(pref()==='auto'){let seen=0;try{seen=sessionStorage.getItem('flaco_geo')}catch(e){}
  if(!seen){try{sessionStorage.setItem('flaco_geo','1')}catch(e){}
   fetch('/api/geo',{cache:'no-store'}).then(r=>r.json()).then(j=>{const c=String(j&&j.cc||'').toUpperCase();if(!/^[A-Z]{2}$/.test(c)||c==='XX'||c==='T1')return;w('flaco_cc',c);if(pick()!==L)location.reload()}).catch(()=>{})}}
-window.langRow=()=>{const p=pref(),b=(v,t)=>`<button data-lang="${v}" class="${p===v?'on':''}">${t}</button>`;
- return `<div class="row2"><div class="rl"><b>Idioma</b><span>Automático según tu país, o elegí uno.</span></div><div class="seg" translate="no">${b('auto','Auto')}${b('es','Español')}${b('en','English')}</div></div>`};
+let LANGS=[];
+const TR_TOTAL=708;
+const langPct=l=>l.base?100:Math.min(100,Math.round(((l.dict?l.dict.size:0)/TR_TOTAL)*100));
+window.langRow=()=>{const p=pref(),b=(v,t)=>`<button data-lang="${v}" class="${p===v?'on':''}" style="display:inline-flex;align-items:center;gap:6px">${t}</button>`;
+ const summary=LANGS.map(l=>`${l.name} ${langPct(l)}%`).join(' · ');
+ return `<div class="row2"><div class="rl"><b>Idioma</b><span>Automático según tu país, o elegí uno. Traducción: ${summary}</span></div><div class="seg" translate="no">${b('auto','Auto')}${LANGS.map(l=>b(l.code,`${l.flag||''}<span>${l.name}</span><small style="opacity:.7">${langPct(l)}%</small>`)).join('')}</div></div>`};
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-lang]');if(!b)return;const v=b.dataset.lang;try{v==='auto'?localStorage.removeItem('flaco_lang'):localStorage.setItem('flaco_lang',v)}catch(x){}location.reload()});
 /* Tarjetas [data-go] accesibles con teclado */
 const GO='[data-go]:not(button):not(a)';
@@ -4803,14 +4816,23 @@ Object.entries({"Más info":"More info","Cómo se escuchan los álbumes hechos p
 "Fundido entre temas: el que termina baja mientras el siguiente sube. Más opciones en Ajustes → Reproducción.":"Crossfade: the ending song fades out while the next one fades in. More options in Settings → Playback.",
 "Crossfade del jam":"Jam crossfade","Propuesta de crossfade":"Crossfade proposal","Solo se activa si aceptan todos.":"It only turns on if everyone agrees.","Activo para todos. Reemplaza el ajuste personal mientras dura el jam.":"On for everyone. It replaces your personal setting while the jam lasts.","Desactivado. Cualquiera puede proponer uno; solo se activa si aceptan todos.":"Off. Anyone can propose one; it only turns on if everyone agrees.","Proponer":"Propose","Apagar":"Turn off","Esperando a":"Waiting for","Contando votos":"Counting votes","Segundos de crossfade":"Crossfade seconds","Se cambia en la pestaña Jam.":"Change it in the Jam tab.","En un jam vale el crossfade del jam y este ajuste se ignora.":"In a jam the jam crossfade applies and this setting is ignored.","Este jam tiene crossfade. Cualquiera puede apagarlo desde la pestaña Jam":"This jam has crossfade. Anyone can turn it off from the Jam tab","Crossfade del jam activado":"Jam crossfade turned on","Venció el plazo: no se activó el crossfade del jam":"Time ran out: the jam crossfade was not turned on","Reproducción continua":"Continuous playback","Precarga la siguiente canción para que no haya pausa entre temas":"Preloads the next song so there is no pause between songs"}).forEach(([k,v])=>D.set(k,v));
 const NW={'canción':'song','canciones':'songs','álbum':'album','álbumes':'albums','artista':'artist','artistas':'artists','amigo':'friend','amigos':'friends','reproducción':'play','reproducciones':'plays','punto':'point','puntos':'points','comentario':'comment','comentarios':'comments','día':'day','días':'days','hora':'hour','horas':'hours','segundo':'second','segundos':'seconds','minuto':'minute','minutos':'minutes','faltante':'missing','faltantes':'missing'};
-const RN=new RegExp('(?<![\\w.])(\\d[\\d.,]*) ('+Object.keys(NW).join('|')+')(?![A-Za-zÀ-ÿ])','g');
+/* Catálogo de idiomas: para sumar más en el futuro, agregar una entrada acá y su código en LANG_CODES / FLAGS */
+LANGS=[
+ {code:'es',name:'Español',flag:FLAGS.es,base:true,countries:ES},
+ {code:'en',name:'English',flag:FLAGS.en,base:false,dict:D,pfx:PFX,nw:NW}
+];
+window.FLACO_I18N={langs:LANGS,flags:FLAGS,pct:langPct,total:TR_TOTAL};
+const CUR_LANG=LANGS.find(l=>l.code===L)||LANGS[0];
+const TR_ON=!CUR_LANG.base&&!!CUR_LANG.dict;
+const CUR_D=CUR_LANG.dict||D,CUR_PFX=CUR_LANG.pfx||PFX,CUR_NW=CUR_LANG.nw||NW;
+const RN=new RegExp('(?<![\\w.])(\\d[\\d.,]*) ('+Object.keys(CUR_NW).join('|')+')(?![A-Za-zÀ-ÿ])','g');
 const AT=['placeholder','aria-label','title','alt'],HAS=/[A-Za-zÁÉÍÓÚáéíóúñÑ¿¡]/;
-const tr=s=>{const t=s.trim();if(!t||!HAS.test(t))return s;const e=D.get(t);if(e!==undefined)return s.replace(t,()=>e);let o=s;for(const[a,b]of PFX)if(o.startsWith(a)){o=b+o.slice(a.length);break}return o.replace(RN,(m,n,w)=>n+' '+NW[w])};
+const tr=s=>{const t=s.trim();if(!t||!HAS.test(t))return s;const e=CUR_D.get(t);if(e!==undefined)return s.replace(t,()=>e);let o=s;for(const[a,b]of CUR_PFX)if(o.startsWith(a)){o=b+o.slice(a.length);break}return o.replace(RN,(m,n,w)=>n+' '+CUR_NW[w])};
 const rec=new WeakMap(),SKIP=/^(SCRIPT|STYLE|TEXTAREA|CODE|PRE)$/;
 const tn=n=>{const p=n.parentElement;if(!p||SKIP.test(p.tagName)||p.closest('[translate=no]'))return;if(rec.get(n)===n.data)return;const v=tr(n.data);if(v!==n.data){rec.set(n,v);n.data=v}};
 const at=el=>{if(el.closest&&el.closest('[translate=no]'))return;for(const a of AT){const v=el.getAttribute(a);if(v){const x=tr(v);if(x!==v)el.setAttribute(a,x)}}};
-const walk=r=>{if(r.nodeType===3){if(EN)tn(r);return}if(r.nodeType!==1)return;if(EN)at(r);kbd(r);const tw=document.createTreeWalker(r,5);let n;while(n=tw.nextNode()){if(n.nodeType===3){if(EN)tn(n)}else{if(EN)at(n);kbd(n)}}};
-new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData'){if(EN)tn(m.target)}else if(m.type==='attributes'){if(EN)at(m.target)}else m.addedNodes.forEach(walk)}}).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:AT});
+const walk=r=>{if(r.nodeType===3){if(TR_ON)tn(r);return}if(r.nodeType!==1)return;if(TR_ON)at(r);kbd(r);const tw=document.createTreeWalker(r,5);let n;while(n=tw.nextNode()){if(n.nodeType===3){if(TR_ON)tn(n)}else{if(TR_ON)at(n);kbd(n)}}};
+new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData'){if(TR_ON)tn(m.target)}else if(m.type==='attributes'){if(TR_ON)at(m.target)}else m.addedNodes.forEach(walk)}}).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:AT});
 walk(document.body);
 })();
 </script>

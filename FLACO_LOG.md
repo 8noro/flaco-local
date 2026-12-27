@@ -1,5 +1,8 @@
 # Log FLACo! Local
 
+## 3.57
+- Idioma en Ajustes: muestra el porcentaje de traducción (Español 100%, English 75%) con banderas SVG y catálogo extensible (`FLACO_I18N`) para sumar más idiomas en el futuro.
+
 ## 3.56
 - Developer Mode solo para colaboradores: se entra con GitHub y se comprueba el permiso de escritura.
 - Bug: una versión con la ventana rota quedaba instalada; ahora se confirma recién cuando la ventana carga.
