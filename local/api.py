@@ -315,8 +315,6 @@ class _Handler(BaseHTTPRequestHandler):
         url = urllib.parse.urlsplit(self.path)
         q = dict(urllib.parse.parse_qsl(url.query))
         now = time.monotonic()
-        if now < api._locked:
-            raise ApiError("Demasiados intentos con token inválido; esperá un minuto", 429)
         auth = self.headers.get("Authorization", "")
         token = q.pop("token", "")
         if auth.lower().startswith("bearer "):
@@ -325,9 +323,14 @@ class _Handler(BaseHTTPRequestHandler):
             token = self.headers["X-Flaco-Token"].strip()
         digest = lambda s: hashlib.sha256(s.encode("utf-8", "replace")).digest()
         if not token or not secrets.compare_digest(digest(token), digest(api.token)):
+            # El bloqueo es solo para quien prueba tokens inválidos: un cliente con token válido
+            # (el numpad, el widget, un script) sigue funcionando aunque otro esté fallando.
+            if now < api._locked:
+                raise ApiError("Demasiados intentos con token inválido; esperá un minuto", 429)
             api._fails = [t for t in api._fails if now - t < 60] + [now]
             if len(api._fails) >= 10:
                 api._locked, api._fails = now + 60, []
+                raise ApiError("Demasiados intentos con token inválido; esperá un minuto", 429)
             return self.send(401, {"ok": False, "error": "Falta el token o no es válido (Authorization: Bearer <token>)"},
                              extra={"WWW-Authenticate": "Bearer"})
         path = url.path.rstrip("/") or "/"

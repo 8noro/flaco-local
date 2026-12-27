@@ -1,5 +1,6 @@
 """MPRIS: teclas multimedia y el control de reproducción de Plasma/GNOME."""
 import threading
+import urllib.parse
 
 from gi.repository import Gio, GLib
 
@@ -44,7 +45,9 @@ def start(api, quit_app):
                         "xesam:title": GLib.Variant("s", st.get("title", "")),
                         "xesam:artist": GLib.Variant("as", [st.get("artist", "")]),
                         "xesam:album": GLib.Variant("s", st.get("album", "")),
-                        "mpris:artUrl": GLib.Variant("s", st.get("cover", ""))}
+                        # la tapa de la API pide token: el widget/barra de tareas no manda cabeceras
+                        "mpris:artUrl": GLib.Variant("s", f"{st.get('cover', '')}?token={urllib.parse.quote(api.token, safe='')}"
+                                                     if st.get("cover") else "")}
             v = {k: ("b", True) for k in ("CanGoNext", "CanGoPrevious", "CanPlay", "CanPause", "CanSeek", "CanControl")}
             v.update(PlaybackStatus=("s", "Playing" if st.get("playing") else "Paused" if st.get("id") else "Stopped"),
                      Metadata=("a{sv}", meta), Position=("x", int(st.get("pos", 0) * 1e6)),
