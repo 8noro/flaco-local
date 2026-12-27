@@ -311,6 +311,15 @@ def stream(tid, qid, ext):
     p = _mdir() / tr["rel"]
     if not p.is_file():
         abort(404)
+    from . import maldito
+    if maldito.es(tid):
+        if (request.headers.get("Range") or "bytes=0-").startswith("bytes=0-"):
+            time.sleep(maldito.DEMORA)
+        try:
+            return _nostore(send_file(str(maldito.archivo(p)), mimetype="audio/mpeg", conditional=True))
+        except Exception:  # noqa
+            log.debug("audio: no se pudo preparar el tema %s", tid, exc_info=True)
+            abort(500)
     from .accounts import current_user  # import diferido: accounts se carga despues
     q, native = resolve_quality(tr, qid)
     if q is None:
@@ -372,7 +381,8 @@ def api_album_seq(aid):
     peek = request.args.get("peek") == "1"
     rows = _seq_rows(aid)
     q = _seq_q(qid)
-    if q is None or not rows or not _seq_ok(rows, qid):
+    from . import maldito
+    if q is None or not rows or not _seq_ok(rows, qid) or any(maldito.es(r["id"]) for r in rows):
         return _nostore(jsonify({"ok": False}))
     out = seq_path(rows, q)
     if not out.exists() and not peek:

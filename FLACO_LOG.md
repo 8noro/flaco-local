@@ -118,3 +118,7 @@
 - ffplay abierto desde el arranque (44,1 kHz) para que el primer play no espere 300 ms.
 - Tienda de plugins (local/tienda.py) contra github.com/8noro/flaco-plugins; instala en addons, verifica sha256 y min_app.
 - Bug: la forma de Artaud iba al álbum con id 39. Ahora se reconoce por artista y nombre (shapes.py). El plugin forma-vinilo ya no hace falta.
+
+## Temas "malditos"
+- flaco_core/maldito.py: Horror Skunx (artista) y Verity / Aura farmer (nombre) suenan saturados y tardan 9 s; sin avisos en la app. Los archivos no se tocan.
+- Pendiente: probar a oido en la PC real (navegador y ffplay).

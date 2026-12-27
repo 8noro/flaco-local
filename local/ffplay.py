@@ -22,6 +22,7 @@ _out = threading.Lock()         # escritura en la salida
 _player, _rate = None, 0
 _next = None                    # (id actual, tema, rate, decodificador) para empalmar sin corte
 _id, _prev, _vol = 0, 0, 1.0
+_pedido = 0                     # ultimo play pedido (para descartar los que se quedaron esperando)
 _done = {}                      # id -> [Event, termino solo, empalme]
 
 
@@ -49,11 +50,12 @@ def _ensure_player(rate):
     return _player
 
 
-def _decoder(rel, rate, pos=0.0):
+def _decoder(rel, rate, pos=0.0, mal=False):
     from flaco_core.db import _mdir
+    from flaco_core.maldito import FILTRO
     return subprocess.Popen(
         [_tools()[0], "-v", "error", "-nostdin", "-ss", "%.3f" % max(0.0, pos), "-i", str(_mdir() / rel),
-         "-map", "0:a:0", "-f", "s32le", "-ar", str(rate), "-ac", "2", "pipe:1"],
+         "-map", "0:a:0", *(["-af", FILTRO] if mal else []), "-f", "s32le", "-ar", str(rate), "-ac", "2", "pipe:1"],
         stdout=subprocess.PIPE, creationflags=NOWIN)
 
 
@@ -109,8 +111,11 @@ def _gain(data, g0, g1):
     return array("i", [int(x * (g0 + step * i)) for i, x in enumerate(src)]).tobytes()
 
 
-def _feed(sid, dec, player, rate, rg):
+def _feed(sid, dec, player, rate, rg, espera=0.0):
     global _id, _prev, _next
+    fin = time.monotonic() + espera
+    while sid == _id and time.monotonic() < fin:
+        time.sleep(0.05)
     t0 = time.monotonic()
     size = rate // 50 * 8       # 20 ms, estereo, 32 bits
     start, sent, natural, last = None, 0.0, False, None
@@ -174,6 +179,7 @@ def stop(close=True):
 
 
 def register(app):
+    from flaco_core import maldito
     from flaco_core.config import NATIVE_EXT
     from flaco_core.queries import get_track_lite
 
@@ -189,11 +195,18 @@ def register(app):
     @app.post("/_local/api/ffplay/play")
     def ff_play():
         """Arrancar, seguir y saltar son lo mismo: cortar lo que suena y abrir un decodificador nuevo."""
-        global _vol
+        global _vol, _pedido
         d = request.get_json(silent=True) or {}
         tr = get_track_lite(int(d.get("track", 0)))
         if not tr:
             return jsonify({"ok": False}), 404
+        _pedido += 1
+        mio, mal = _pedido, maldito.es(tr["id"])
+        if mal and not float(d.get("pos", 0)):
+            stop(close=False)
+            time.sleep(maldito.DEMORA)     # la barra tampoco avanza mientras "carga"
+            if mio != _pedido:
+                return jsonify({"ok": True, "id": -1})
         rate = tr["sr"] or 44100
         with _lock:
             _cut()
@@ -204,7 +217,7 @@ def register(app):
             except OSError as e:
                 print(f"audio: {e}", flush=True)
                 return jsonify({"ok": False}), 500
-            dec = _decoder(tr["rel"], rate, float(d.get("pos", 0)))
+            dec = _decoder(tr["rel"], rate, float(d.get("pos", 0)), mal)
             _session(sid)
             threading.Thread(target=_feed, args=(sid, dec, player, rate, _rg(tr["rel"])), daemon=True).start()
         return jsonify({"ok": True, "id": sid})
@@ -220,7 +233,7 @@ def register(app):
             if sid != _id:
                 return jsonify({"ok": False})
             _drop_next()
-            if tr:
+            if tr and not maldito.es(tr["id"]):     # sin empalme: que tenga que "cargar"
                 rate = tr["sr"] or 44100
                 if rate == _rate:       # con otra frecuencia hay que reabrir ffplay: no se empalma
                     _next = (sid, track, rate, _decoder(tr["rel"], rate), _rg(tr["rel"]))
