@@ -1,0 +1,19 @@
+/* ---- aportes (_FLACo!) ---- */
+const UGS={st:'pending'};
+const ugB=n=>n>=1073741824?(n/1073741824).toFixed(2)+' GB':n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
+const ugD=t=>t?new Date(t*1000).toLocaleString():'';
+const ugPillA=s=>({pending:'<span class="pill warn">pendiente</span>',approved:'<span class="pill ok">publicado</span>',rejected:'<span class="pill bad">rechazado</span>'}[s]||esc(s));
+async function vUg(){const d=await api('/api/admin/ug/aportes?status='+UGS.st),c=d.counts||{},n=k=>c[k]||0;
+ $('#m').innerHTML=`<div class="row" style="margin-bottom:12px">${[['pending','Pendientes ('+n('pending')+')'],['approved','Publicados ('+n('approved')+')'],['rejected','Rechazados ('+n('rejected')+')']].map(([k,l])=>`<button class="btn sm${UGS.st===k?' pri':''}" data-ugs="${k}">${l}</button>`).join('')}</div>
+ ${d.items.length?d.items.map(i=>`<div class="card"><div class="row sp2"><div><span class="pill acc">${{album:'álbum',artist:'artista',misterio:'misteriosa',extra:'contenido extra'}[i.kind]}</span> <b>${esc(i.user_name)}</b> <span class="sub">@${esc(i.user_id)} · ${ugD(i.created)} · ${i.nfiles} archivos · ${ugB(i.size)}</span></div>${ugPillA(i.status)}</div>
+ ${i.status==='pending'?`<div class="row" style="margin:10px 0"><input data-f="artist" placeholder="Artista" value="${esc(i.artist)}"><input data-f="album" placeholder="Álbum" value="${esc(i.album)}"><label class="row" style="gap:4px"><input type="checkbox" data-f="mystery"${i.kind==='misterio'?' checked':''}> misteriosa</label><input data-f="points" type="number" min="0" style="width:90px" placeholder="pts" value="${i.points_suggest}"></div>`:`<p><b>${esc(i.kind==='misterio'?'Música misteriosa':i.artist+(i.album?' — '+i.album:''))}</b>${i.status==='approved'?' · +'+i.points+' pts':''}${i.reason?' · '+esc(i.reason):''}</p>`}
+ ${i.tags.length?`<p class="sub">Tags: ${i.tags.map(t=>'#'+esc(t)).join(' ')}</p>`:''}${i.note?`<p style="white-space:pre-wrap">${esc(i.note)}</p>`:''}
+ ${i.files.length?`<details><summary class="sub">Archivos (${i.files.length})</summary>${i.files.slice(0,80).map(f=>`<div class="row sp2" style="padding:3px 0"><span>${esc(f.path)} <span class="sub">${ugB(f.size)}${f.codec?' · '+esc(f.codec):''}${f.dur?' · '+Math.round(f.dur/6)/10+' min':''}</span></span>${f.type==='audio'?`<audio controls preload="none" src="/api/admin/ug/aporte/${i.id}/file/${f.n}" style="height:30px"></audio>`:''}</div>`).join('')}</details>`:''}
+ ${i.status==='pending'?`<div class="row" style="margin-top:10px"><button class="btn sm ok" data-uga-a="approve" data-id="${i.id}">Aprobar y publicar</button><button class="btn sm bad" data-uga-a="reject" data-id="${i.id}">Rechazar</button></div>`:''}</div>`).join(''):'<div class="card">Nada por acá.</div>'}`}
+document.addEventListener('click',async e=>{let el;
+ if(el=e.target.closest('[data-ugs]')){UGS.st=el.dataset.ugs;vUg();return}
+ if(el=e.target.closest('[data-uga-a]')){const id=el.dataset.id,card=el.closest('.card'),v=f=>{const x=card.querySelector('[data-f="'+f+'"]');return x?(x.type==='checkbox'?x.checked:x.value):''};
+  if(el.dataset.ugaA==='approve'){if(!await confirm2('¿Aprobar y publicar este aporte? Los archivos pasan a la biblioteca.',{ok:'Aprobar',danger:0}))return;
+   el.disabled=true;try{const r=await api('/api/admin/ug/aporte/'+id+'/approve',{artist:v('artist'),album:v('album'),mystery:!!v('mystery'),points:v('points')});toast('Publicado: '+r.moved+' archivos. Escaneando…');vUg()}catch(x){toast(x.message||'Error');el.disabled=false}}
+  else{const rs=await ask({title:'Rechazar aporte',msg:'Se borran los archivos subidos.',input:'',ph:'Motivo (lo ve el usuario)'});if(rs===null||rs===undefined)return;
+   try{await api('/api/admin/ug/aporte/'+id+'/reject',{reason:rs});toast('Rechazado');vUg()}catch(x){toast(x.message||'Error')}}}});

@@ -1,0 +1,14 @@
+{
+    "KPlugin": {
+        "Id": "org.oron8.flacomedia",
+        "Name": "FLACo! Media",
+        "Description": "Anterior / reproducir-pausa / siguiente y título, usando playerctl",
+        "Icon": "media-playback-start",
+        "Authors": [{ "Name": "oron8" }],
+        "Category": "Multimedia",
+        "Version": "2.1.0",
+        "License": "GPL-2.0+"
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

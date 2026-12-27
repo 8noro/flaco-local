@@ -1,0 +1,90 @@
+/* ---------- jewel case 3D (álbumes «solo salió en CD»). Medidas reales: caja 142 × 125 × 10 mm, CD de 120 mm ---------- */
+.jw .cv3s{--W:min(86vw,62vh,580px);--H:calc(var(--W)*.88);--D:calc(var(--W)*.07);--T:calc(var(--W)*.02);--iw:max(calc(var(--W)/(1 - 2*var(--fs))),calc(var(--H)*var(--ia)));--ih:calc(var(--iw)/var(--ia));--ox:calc((var(--iw) - var(--W))/2);--oy:calc((var(--ih) - var(--H))/2);--fw:calc(var(--fs)*var(--iw));--mx:calc((var(--D) - var(--fw))/2);--mg:max(0px,var(--mx));width:var(--W);height:var(--H);perspective:calc(var(--W)*3.2);perspective-origin:50% 44%}
+.jwm,.jwlid{position:absolute;inset:0;transform-style:preserve-3d}
+.jwlid{transform-origin:0 50%}
+.jw i{font-style:normal}
+.jwf{position:absolute;inset:0;overflow:hidden;border-radius:3px;backface-visibility:hidden;-webkit-backface-visibility:hidden;opacity:var(--oc,1)}
+.jwf img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none;-webkit-user-drag:none}
+.jw.out .jwf,.jw.out .jwe{pointer-events:none}
+/* tapa: plástico transparente con el cuadernillo a la derecha y la tira de bisagra a la izquierda */
+.jwfront{transform:translateZ(calc(var(--D)/2));background:#16141b;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}
+.jwin{transform:translateZ(calc(var(--D)/2 - var(--T))) rotateY(180deg);background:linear-gradient(105deg,#2b2833,#17151d);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+.jwart{position:absolute;right:1.4%;top:1.8%;bottom:1.8%;aspect-ratio:1;overflow:hidden;background:#0d0b11;box-shadow:0 0 6px rgba(0,0,0,.6)}
+.jwin .jwart{right:auto;left:1.4%}
+.jwrib{position:absolute;left:0;top:0;bottom:0;width:9.6%;background:linear-gradient(90deg,rgba(255,255,255,.3),rgba(255,255,255,.06) 30%,rgba(255,255,255,.14) 55%,rgba(0,0,0,.4)),repeating-linear-gradient(180deg,rgba(255,255,255,.13) 0 1px,transparent 1px 4px) 50% 50%/60% 74% no-repeat,#121016;border-right:1px solid rgba(255,255,255,.25)}
+.jwin .jwrib{left:auto;right:0;transform:scaleX(-1)}
+.jwshine{position:absolute;inset:0;pointer-events:none;background:linear-gradient(112deg,transparent calc(var(--gx,50%) - 26%),rgba(255,255,255,.2) calc(var(--gx,50%) - 8%),rgba(255,255,255,.04) var(--gx,50%),transparent calc(var(--gx,50%) + 6%),rgba(255,255,255,.09) calc(var(--gx,50%) + 12%),transparent calc(var(--gx,50%) + 18%))}
+.jwtab{position:absolute;width:7%;height:2.2%;border-radius:3px;background:rgba(255,255,255,.28);box-shadow:0 1px 2px rgba(0,0,0,.5)}
+.jwtab.a{top:.4%}.jwtab.b{bottom:.4%}
+.jwtab.l{left:30%}.jwtab.r{left:64%}
+/* bandeja */
+.jwtray{transform:translateZ(calc(var(--D)*.1));background:linear-gradient(135deg,#24212b,#121015 60%,#1c1a22)}
+.jwtray>img{position:absolute;left:9.6%;top:0;width:90.4%;height:100%}
+.jwwell{position:absolute;left:11.6%;top:1.5%;height:97%;aspect-ratio:1;border-radius:50%;box-shadow:inset 0 3px 10px rgba(0,0,0,.65),0 1px 0 rgba(255,255,255,.12)}
+.jwhub{position:absolute;left:44.4%;top:44.4%;width:11.2%;height:11.2%;border-radius:50%;background:repeating-conic-gradient(#3b3745 0 24deg,#0f0d13 24deg 30deg);box-shadow:0 1px 4px rgba(0,0,0,.7)}
+.jwhub::after{content:'';position:absolute;inset:30%;border-radius:50%;background:#1c1a22;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+/* dorso y lomos */
+.jwback{transform:rotateY(180deg) translateZ(calc(var(--D)/2));background:#0d0b11}
+.jwbart{position:absolute;left:6%;top:0;width:88%;height:100%;overflow:hidden}
+.jwbart .cv3gen{--s:var(--W)}
+/* contraportada subida: la lámina se muestra SIEMPRE con su proporción real (nunca se estira).
+   La imagen trae los costados doblados (--fs de cada lado, 6,5 mm de 150 mm en una lámina real) y su proporción natural es --ia (la pone bkFit en jewel.js).
+   La cara muestra el CENTRO de la lámina a escala uniforme, cubriendo toda la cara (atrás no hay bisagra, así que se usa todo el espacio): si la proporción no coincide exacto se recorta un poco, no se deforma.
+   Cada costado doblado va a su canto de la caja, a la misma escala y alineado con la cara (--ox/--oy son lo que sobra de la lámina por lado y por arriba/abajo).
+   OJO: no usar el nombre --s, que el visor de vinilo (.cv3s) ya define como un largo y rompía estas cuentas. */
+.jw{--fs:.0433;--ia:1.2712}
+.jwbart.full{left:0;width:100%}
+.jwbart.full img{position:absolute;max-width:none;width:var(--iw);height:var(--ih);left:calc(var(--ox)*-1);top:calc(var(--oy)*-1);object-fit:fill}
+/* Cantos: el doblez de la lámina (6,5 mm de 150) es más angosto que el canto (10 mm). Antes se corría el canto contra la cara de atrás y, además de
+   estirar el doblez, asomaba un pedazo del CENTRO de la lámina (la franja oscura de al lado del texto). Ahora el doblez ocupa solo su ancho real, centrado
+   en el canto (--mx), y lo que sobra a cada lado es el plástico de la caja: el relleno (padding) recorta la imagen (background-clip) y el degradado de abajo lo completa. */
+.jw.hasbk .jwe.l,.jw.hasbk .jwe.r{box-sizing:border-box;padding:0 var(--mg);background-color:#201d27;background-image:var(--bk),linear-gradient(90deg,#6d6779,#201d27 28%,#2b2833 72%,#6d6779);background-repeat:no-repeat;background-size:var(--iw) var(--ih),100% 100%;background-clip:content-box,border-box;background-origin:padding-box,padding-box}
+.jw.hasbk .jwe.r{background-position:var(--mx) calc(var(--oy)*-1),0 0}   /* costado izquierdo de la lámina (el lado que abre) */
+.jw.hasbk .jwe.l{background-position:calc((var(--D) + var(--fw))/2 - var(--iw)) calc(var(--oy)*-1),0 0}   /* costado derecho de la lámina (el lomo) */
+.jw.hasbk:not(.nofold) .jwe.l span{display:none}   /* sin doblez en la lámina: el lomo vuelve a llevar el texto generado */
+.jwsp{position:absolute;top:0;bottom:0;width:6%;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#17151d;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+.jwsp.l{left:0}.jwsp.r{right:0}
+.jwsp span{writing-mode:vertical-rl;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-height:94%;font-weight:700;font-size:calc(var(--W)*.026);letter-spacing:.04em}
+.jwsp.l span{transform:rotate(180deg)}
+.jwe{position:absolute;display:flex;align-items:center;justify-content:center;opacity:var(--oc,1);background:linear-gradient(90deg,#6d6779,#201d27 28%,#2b2833 72%,#6d6779);backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden}
+.jwe.r,.jwe.l{top:0;height:100%;width:var(--D);left:calc(50% - var(--D)/2)}
+.jwe.r{transform:rotateY(90deg) translateZ(calc(var(--W)/2))}
+.jwe.l{transform:rotateY(-90deg) translateZ(calc(var(--W)/2))}
+.jwe.t,.jwe.b{left:0;width:100%;height:var(--D);top:calc(50% - var(--D)/2);background:linear-gradient(180deg,#6d6779,#201d27 28%,#2b2833 72%,#6d6779)}
+.jwe.t{transform:rotateX(90deg) translateZ(calc(var(--H)/2))}
+.jwe.b{transform:rotateX(-90deg) translateZ(calc(var(--H)/2))}
+.jwe span{writing-mode:vertical-rl;white-space:nowrap;overflow:hidden;max-height:94%;color:#fff;font-weight:700;font-size:calc(var(--W)*.026)}
+/* el CD */
+.jwcd{position:absolute;width:calc(var(--W)*.845);height:calc(var(--W)*.845);left:calc(var(--W)*.0775);top:calc((var(--H) - var(--W)*.845)/2);transform-style:preserve-3d;cursor:pointer}
+.jwdk{position:absolute;inset:0;border-radius:50%;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;-webkit-mask:radial-gradient(circle closest-side,transparent 0 12.2%,#000 12.8%);mask:radial-gradient(circle closest-side,transparent 0 12.2%,#000 12.8%)}
+.jwdk.f{transform:translateZ(.7px)}.jwdk.k{transform:rotateY(180deg) translateZ(.7px)}
+.jwdd{position:absolute;inset:0;border-radius:50%}
+.jwdd img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%;pointer-events:none;-webkit-user-drag:none}
+.jwdd.gen{background-size:cover;background-position:center}
+.jwdd.gen b{position:absolute;left:12%;right:12%;bottom:13%;text-align:center;color:#fff;font-size:calc(var(--W)*.028);text-shadow:0 1px 4px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jwring{position:absolute;inset:0;border-radius:50%;pointer-events:none;background:radial-gradient(circle closest-side,transparent 0 12%,rgba(225,228,238,.45) 12.5% 20%,rgba(255,255,255,.8) 21% 22%,rgba(190,194,208,.55) 23% 29%,rgba(255,255,255,.55) 30%,transparent 30.8% 98%,rgba(220,224,235,.9) 98.6%)}
+.jwdata{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle closest-side,transparent 0 33%,rgba(255,255,255,.5) 34%,transparent 35% 97%,rgba(255,255,255,.7) 98%),conic-gradient(from var(--dg,0deg),#c9ccd6,#f6a9c4 22deg,#ffe9a3 38deg,#a8f0c1 54deg,#a5cdfa 70deg,#cdb3f7 86deg,#d4d7e0 112deg,#9da1ad 160deg,#cfd2dc 180deg,#f6a9c4 202deg,#ffe9a3 218deg,#a8f0c1 234deg,#a5cdfa 250deg,#cdb3f7 266deg,#d4d7e0 292deg,#9da1ad 340deg,#c9ccd6)}
+.jwdata::after{content:'';position:absolute;inset:0;border-radius:50%;background:repeating-radial-gradient(circle,rgba(255,255,255,0) 0 1px,rgba(0,0,0,.07) 1px 2px)}
+body.noanim .jwdd{animation:none!important}
+/* cabecera del álbum: la portada va dentro de su jewel case (mismas proporciones que la caja 3D) y asoma un CD en vez de un vinilo */
+.sleeve.cd .cov.jc{display:block;height:auto!important;aspect-ratio:142/125;margin-top:6%;overflow:hidden;border-radius:3px!important;background:#16141b}
+.sleeve.cd .cov.jc>img{position:absolute;right:1.4%;top:1.8%;width:auto!important;height:96.4%!important;aspect-ratio:1;object-fit:cover;border-radius:0!important;box-shadow:0 0 6px rgba(0,0,0,.6)}
+.cov.jc::after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3);pointer-events:none}
+.sleeve.cd .disc{width:84.5%!important;height:84.5%!important;top:7.75%!important}
+.sleeve.cd .disc,.hero.alh .sleeve.cd .disc{transform:translateX(calc(var(--sv,238px)*.3))}
+.sleeve.cd:hover .disc,.sleeve.cd.now .disc,.hero.alh .sleeve.cd:hover .disc,.hero.alh .sleeve.cd.now .disc{transform:translateX(calc(var(--sv,238px)*.52))}
+.sleeve.cd .disc i{background:linear-gradient(rgba(214,217,230,calc(var(--mb,0)*.62)),rgba(214,217,230,calc(var(--mb,0)*.62))),conic-gradient(from 20deg,#c3c6d1,#f3b3c9 7%,#fbe7ac 11%,#b4eac6 15%,#b0cdf4 19%,#d3d6df 27%,#9c9fac 45%,#c3c6d1 50%,#f3b3c9 57%,#fbe7ac 61%,#b4eac6 65%,#b0cdf4 69%,#d3d6df 77%,#9c9fac 95%,#c3c6d1)}
+.sleeve.cd .disc i::before{inset:35%;background:rgba(232,234,242,.85);box-shadow:0 0 0 1px rgba(255,255,255,.8),inset 0 0 0 6px rgba(150,154,170,.35)}
+.sleeve.cd .disc i::after{left:44%;top:44%;width:12%;height:12%;background:var(--bg,#0f0d13)}
+
+/* brillo fijo sobre el CD de la cabecera: no gira con el disco, por eso se nota la velocidad (--gl lo sube el JS junto al giro) */
+.sleeve.cd .disc::after{content:'';position:absolute;inset:0;border-radius:50%;pointer-events:none;opacity:calc(var(--gl,0)*.85);background:conic-gradient(from 35deg,transparent 0 6%,rgba(255,255,255,.6) 11%,transparent 17% 52%,rgba(255,255,255,.42) 58%,transparent 64%);-webkit-mask:radial-gradient(circle closest-side,transparent 0 17%,#000 18%);mask:radial-gradient(circle closest-side,transparent 0 17%,#000 18%)}
+body.noanim .sleeve.cd .disc::after{display:none}
+
+.jw.two .cv3s{--D:calc(var(--W)*.105)}
+.jw.two .jwcd2{pointer-events:auto}
+
+/* doble CD: bandeja plástica con bisagra (CD 1) sobre la base (CD 2) */
+.jwflap{position:absolute;inset:0;transform-style:preserve-3d;transform-origin:0 50%}
+.jwfl{transform:translateZ(calc(var(--D)*.2));background:linear-gradient(135deg,#2a2731,#121015 60%,#1c1a22);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.jwfl.b{transform:translateZ(calc(var(--D)*.2)) rotateY(180deg);background:linear-gradient(105deg,#2b2833,#17151d)}

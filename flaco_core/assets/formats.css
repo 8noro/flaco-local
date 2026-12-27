@@ -1,0 +1,181 @@
+/* ---------- formatos físicos 3.6: 2×LP, gatefold, 7″, 10″, digipak (visor fmt3d en formats.js) y variantes de la cabecera ---------- */
+.fx .cv3s{--W:calc(var(--s)*var(--fz,1));--D:calc(var(--W)*var(--fd,.04));--T:calc(var(--W)*.014);width:var(--W);height:var(--W);perspective:calc(var(--W)*3);perspective-origin:50% 44%}
+.fx .cv3sh{height:calc(var(--W)*.07);margin-top:calc(var(--W)*.05)}
+.fxm,.fxlid{position:absolute;inset:0;transform-style:preserve-3d}
+.fxlid{transform-origin:0 50%}
+.fx i{font-style:normal}
+.fxf{position:absolute;inset:0;overflow:hidden;border-radius:2px;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#0d0b11;opacity:var(--oc,1)}
+.fxf>img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none;-webkit-user-drag:none}
+.fx.out .fxf,.fx.out .fxe{pointer-events:none}
+.fxfront{transform:translateZ(calc(var(--D)/2))}
+.fxback{transform:rotateY(180deg) translateZ(calc(var(--D)/2))}
+.fxin{background:linear-gradient(135deg,#ebe5d6,#d3cbb7)}
+.fxin.r{transform:translateZ(calc(var(--D)/2 - var(--T)))}
+.fxin.l{transform:translateZ(calc(var(--D)/2 - var(--T))) rotateY(180deg)}
+.fxin.dk{background:linear-gradient(135deg,#1a1820,#0e0d12)}
+.fxbody{position:absolute;inset:0}
+.fxart{position:absolute;inset:0}
+.fxart>img{display:block;width:200%;height:100%;object-fit:cover;max-width:none;pointer-events:none;-webkit-user-drag:none}
+.fxin.l .fxart>img{margin-left:0}
+.fxin.r .fxart>img{margin-left:-100%}
+.fxin.solo .fxart>img{width:100%;margin-left:0}
+.fxsh{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,.28),rgba(0,0,0,0) 14%)}
+.fxin.l .fxsh{background:linear-gradient(270deg,rgba(0,0,0,.28),rgba(0,0,0,0) 14%)}
+.fxshine{position:absolute;inset:0;pointer-events:none;opacity:var(--go,0);mix-blend-mode:soft-light;background:radial-gradient(circle at var(--gx,50%) var(--gy,30%),rgba(255,255,255,.9),rgba(255,255,255,0) 58%)}
+/* cantos: cartón (LP, digipak) */
+.fxe{position:absolute;display:flex;align-items:center;justify-content:center;opacity:var(--oc,1);overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:linear-gradient(90deg,#9b9484,#48443b 30%,#58534a 70%,#9b9484)}
+.fxe.r,.fxe.l{top:0;height:100%;width:var(--D);left:calc(50% - var(--D)/2)}
+.fxe.r{transform:rotateY(90deg) translateZ(calc(var(--W)/2))}
+.fxe.l{transform:rotateY(-90deg) translateZ(calc(var(--W)/2))}
+.fxe.t,.fxe.b{left:0;width:100%;height:var(--D);top:calc(50% - var(--D)/2);background:linear-gradient(180deg,#9b9484,#48443b 30%,#58534a 70%,#9b9484)}
+.fxe.t{transform:rotateX(90deg) translateZ(calc(var(--W)/2))}
+.fxe.b{transform:rotateX(-90deg) translateZ(calc(var(--W)/2))}
+.fxe span{writing-mode:vertical-rl;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-height:92%;color:#fff;font-weight:700;font-size:calc(var(--D)*.62);letter-spacing:.04em;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.fx.dgp .fxe,.fx.dgp .fxe.t,.fx.dgp .fxe.b{background-color:#201d27}
+.fx.dgp .fxe{background-image:linear-gradient(90deg,#6d6779,#201d27 28%,#2b2833 72%,#6d6779)}
+.fx.dgp .fxe.t,.fx.dgp .fxe.b{background-image:linear-gradient(180deg,#6d6779,#201d27 28%,#2b2833 72%,#6d6779)}
+/* tapa de cartón: brillo mate y borde suave */
+.fxfront::after,.fxback::after{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),inset 0 0 40px rgba(0,0,0,.14)}
+/* interior generado cuando no hay arte subido: liner notes con la lista de temas */
+.fxliner{position:absolute;inset:0;color:#2a251c;padding:calc(var(--W)*.07);display:flex;flex-direction:column;font-size:calc(var(--W)*.024);overflow:hidden}
+.fxliner h3{margin:0;font-size:1.7em;line-height:1.1;letter-spacing:-.02em;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.fxliner p{margin:.3em 0 1em;opacity:.65}
+.fxliner h4{margin:.8em 0 .3em;font-size:.82em;letter-spacing:.2em;font-weight:800;opacity:.55}
+.fxliner ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.22em}
+.fxliner li{display:flex;gap:.7em;white-space:nowrap;min-width:0}
+.fxliner li i{flex:none;width:1.5em;text-align:right;opacity:.45;font-variant-numeric:tabular-nums}
+.fxliner li span{overflow:hidden;text-overflow:ellipsis}
+.fxliner small{margin-top:auto;padding-top:.6em;opacity:.4;letter-spacing:.16em;font-weight:800;font-size:.78em}
+.fxin.dk .fxliner{color:#e7e3ef}
+/* bandeja de CD (digipak) */
+.fxtray{position:absolute;inset:5.5%;border-radius:calc(var(--W)*.012);background:linear-gradient(145deg,#2c2933,#141218 62%,#201d27);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),0 2px 8px rgba(0,0,0,.45)}
+.fxwell{position:absolute;left:3%;top:3%;width:94%;height:94%;border-radius:50%;box-shadow:inset 0 3px 12px rgba(0,0,0,.7),0 1px 0 rgba(255,255,255,.1);background:radial-gradient(circle,rgba(0,0,0,.18),rgba(0,0,0,.05) 70%)}
+.fxhub{position:absolute;left:44%;top:44%;width:12%;height:12%;border-radius:50%;background:repeating-conic-gradient(#3b3745 0 24deg,#0f0d13 24deg 30deg);box-shadow:0 1px 4px rgba(0,0,0,.7)}
+.fxhub::after{content:'';position:absolute;inset:30%;border-radius:50%;background:#1c1a22;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+.fxfinger{position:absolute;right:6%;top:42%;width:6%;height:16%;border-radius:0 40% 40% 0/0 50% 50% 0;box-shadow:inset -2px 0 4px rgba(0,0,0,.5)}
+/* discos */
+.fxdisc{position:absolute;left:50%;top:50%;width:var(--dd);height:var(--dd);margin:calc(var(--dd)/-2) 0 0 calc(var(--dd)/-2);transform-style:preserve-3d;cursor:pointer;will-change:transform}
+.fx .fxdisc{--dd:calc(var(--W)*.96)}
+.fx.cdk .fxdisc{--dd:calc(var(--W)*.88)}
+.fx .fxdisc.col .cv3dk{background:var(--vc0)}
+.fx .fxdisc.col .cv3dd{background:repeating-radial-gradient(circle at 50% 50%,rgba(255,255,255,0) 0 1px,rgba(255,255,255,.07) 1px 2px),radial-gradient(circle at 50% 50%,var(--vc1) 0,var(--vc0) 62%,var(--vc1) 100%)}
+.fx.s7 .cv3dk{-webkit-mask:radial-gradient(circle closest-side at 50% 50%,transparent 0 9.5%,#000 10.2%);mask:radial-gradient(circle closest-side at 50% 50%,transparent 0 9.5%,#000 10.2%)}
+.fx.s7 .cv3lb{left:24%;top:24%;width:52%;height:52%}
+.fx.s10 .cv3lb{left:30%;top:30%;width:40%;height:40%}
+.fx.s7 .cv3lb.g::after{left:38%;top:38%;width:24%;height:24%}
+.fx .cv3lb.num{display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.85);font-weight:900;font-size:calc(var(--W)*.05);letter-spacing:.02em;text-shadow:0 1px 3px rgba(0,0,0,.45)}
+.fxdisc .jwdk{-webkit-mask:radial-gradient(circle closest-side,transparent 0 12.2%,#000 12.8%);mask:radial-gradient(circle closest-side,transparent 0 12.2%,#000 12.8%)}
+.fx .fxdisc .jwdd.gen b{font-size:calc(var(--W)*.028)}
+.fxcdhole{position:absolute;inset:0;border-radius:50%;pointer-events:none}
+@keyframes fxspin{to{transform:rotate(360deg)}}
+.fx.vo:not(.calm) .fxdisc.is-out .cv3dd,.fx.vo:not(.calm) .fxdisc.is-out .jwdd{animation:fxspin 12s linear infinite}
+.fx.vo:not(.calm) .fxdisc.is-out .cv3dk.k .cv3dd,.fx.vo:not(.calm) .fxdisc.is-out .jwdk.k .jwdd{animation-direction:reverse}
+body.noanim .fxdisc .cv3dd,body.noanim .fxdisc .jwdd{animation:none!important}
+.fxsel{display:flex;gap:8px}
+.fxsel button.on{background:#fff;color:#111}
+
+/* ---------- cabecera del álbum: variantes por formato ---------- */
+/* segundo disco asomando detrás del primero */
+.sleeve .disc.d2{z-index:-1;transform:translateX(86px)}
+.sleeve:hover .disc.d2,.sleeve.now .disc.d2{transform:translateX(146px)}
+.hero.alh .sleeve .disc.d2{transform:translateX(calc(var(--sv)*.31))}
+.hero.alh .sleeve:hover .disc.d2,.hero.alh .sleeve.now .disc.d2{transform:translateX(calc(var(--sv)*.55))}
+.hero.alh .sleeve.f-lp2,.hero.alh .sleeve.f-lp2g{margin-right:calc(var(--sv)*.6)}
+/* vinilo de color */
+.disc.vc i{background:conic-gradient(from 20deg,transparent 0 20%,rgba(255,255,255,.16) 25%,transparent 30% 70%,rgba(255,255,255,.12) 75%,transparent 80%),repeating-radial-gradient(circle at 50% 50%,var(--vc0) 0 2px,var(--vc1) 2.6px 4px)}
+/* 7″ y 10″: etiqueta más grande y agujero más grande */
+.sleeve.f-s7 .disc i::before{inset:24%}
+.sleeve.f-s7 .disc i::after{left:41%;top:41%;width:18%;height:18%}
+.sleeve.f-s10 .disc i::before{inset:30%}
+/* gatefold: lomo visible a la izquierda de la tapa */
+.sleeve.f-lp2g .cov{box-shadow:inset 7px 0 8px -6px rgba(0,0,0,.55),0 22px 54px rgba(0,0,0,.55)}
+.sleeve.f-lp2g::before{content:'';position:absolute;z-index:2;left:0;top:0;bottom:0;width:7px;border-radius:6px 0 0 6px;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,.4),rgba(255,255,255,.14) 55%,rgba(0,0,0,.22))}
+/* etiqueta del formato sobre la cabecera */
+.fmtb{display:inline-flex;align-items:center;gap:6px}
+.fmtb svg{width:14px;height:14px;flex:none}
+
+/* digipak y doble jewel en la cabecera: la portada va en su caja */
+.sleeve.cd.f-dgp .cov.jc>.jwrib,.sleeve.cd.f-dgp2 .cov.jc>.jwrib{display:none}
+.sleeve.cd.f-dgp .cov.jc,.sleeve.cd.f-dgp2 .cov.jc{background:#26232d}
+.sleeve.cd.f-dgp .cov.jc>img,.sleeve.cd.f-dgp2 .cov.jc>img{right:1.6%;top:2%;height:96%!important}
+.sleeve.cd.f-dgp .cov.jc>.jwshine,.sleeve.cd.f-dgp2 .cov.jc>.jwshine{display:none}
+.sleeve.cd.f-dgp .cov.jc::before,.sleeve.cd.f-dgp2 .cov.jc::before{content:'';position:absolute;left:0;top:0;bottom:0;width:7%;z-index:1;background:linear-gradient(90deg,rgba(0,0,0,.45),rgba(255,255,255,.1) 60%,rgba(0,0,0,.2))}
+.sleeve.cd.f-cd2 .cov.jc{box-shadow:0 22px 54px rgba(0,0,0,.55),7px 0 0 -2px #1c1a22,12px 0 0 -4px #26232d}
+.sleeve.cd.f-cd2 .cov.jc>.jwrib{width:13%}
+.sleeve.cd.f-cd2 .cov.jc>img{height:96.4%!important}
+.sleeve.cd .disc.d2{width:84.5%!important;height:84.5%!important;top:7.75%!important;z-index:-1;transform:translateX(calc(var(--sv,238px)*.4))}
+.sleeve.cd:hover .disc.d2,.sleeve.cd.now .disc.d2,.hero.alh .sleeve.cd:hover .disc.d2,.hero.alh .sleeve.cd.now .disc.d2{transform:translateX(calc(var(--sv,238px)*.7))}
+.sleeve.cd .disc.d2{transition:transform .9s cubic-bezier(.2,.8,.2,1),opacity .4s ease}
+.hero.alh .sleeve.cd.f-cd2,.hero.alh .sleeve.cd.f-dgp2{margin-right:calc(var(--sv)*.7)}
+
+/* ---------- selector de formato (diálogo) ---------- */
+.fmtm{max-width:min(94vw,640px)}
+.fmtm h3{margin:0 0 4px}
+.fmtm .fmts{font-size:13.5px;color:var(--mu);margin:0 0 12px}
+.fmtg{display:grid;grid-template-columns:repeat(auto-fill,minmax(172px,1fr));gap:8px;max-height:min(52vh,420px);overflow:auto;padding:2px}
+.fmtg .fmtgh{grid-column:1/-1;font-size:11.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--mu);margin:8px 2px 0}
+.fmto{appearance:none;border:0;cursor:pointer;font:inherit;color:inherit;text-align:left;display:flex;gap:10px;align-items:center;padding:10px;border-radius:12px;background:rgba(var(--fg),.06);box-shadow:inset 0 0 0 1px rgba(var(--fg),.08);transition:background .15s,box-shadow .15s}
+.fmto:hover{background:rgba(var(--fg),.11)}
+.fmto.on{background:rgba(var(--acc),.2);box-shadow:inset 0 0 0 2px rgb(var(--acc))}
+.fmto svg{flex:none;width:40px;height:40px}
+.fmto b{display:block;font-size:14px;line-height:1.2}
+.fmto span{display:block;font-size:12px;color:var(--mu);line-height:1.25;margin-top:2px}
+.fmtcol{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.fmtcol>b{font-size:13px;margin-right:4px}
+.fmtcs{appearance:none;border:0;cursor:pointer;width:26px;height:26px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28),0 1px 3px rgba(0,0,0,.4);position:relative}
+.fmtcs.on{outline:2px solid rgb(var(--acc));outline-offset:2px}
+.fmtcs.blk{background:radial-gradient(circle,#2a2830 0 14%,#0b0a0e 16%)}
+.fmtcs.cu{background:conic-gradient(#f66,#fc6,#6f9,#6cf,#c6f,#f66)}
+.fmtcol input[type=color]{width:34px;height:26px;padding:0;border:0;background:none;cursor:pointer}
+
+.sleeve.cd.f-dgp .cov.jc,.sleeve.cd.f-dgp2 .cov.jc{aspect-ratio:1;margin-top:0}
+.sleeve.cd.f-dgp .cov.jc>img,.sleeve.cd.f-dgp2 .cov.jc>img{inset:0;width:100%!important;height:100%!important;right:auto;top:0}
+.fxliner>h3,.fxliner>p,.fxliner>small{flex:none}
+.fxthumb{flex:0 1 auto;min-height:0;width:48%;aspect-ratio:1;object-fit:cover;border-radius:2px;margin:0 0 6% 0;box-shadow:0 8px 22px rgba(0,0,0,.35);pointer-events:none}
+.fxliner{font-size:calc(var(--W)*.027)}
+.fmtm{width:min(94vw,640px)}.fmtcol[hidden]{display:none}
+
+/* visor de formatos: acciones visibles y disco legible sobre el fondo */
+.cv3.fx .cv3b button[data-cv=flip],.cv3.fx .cv3b button[data-cv=step],.cv3.fx .cv3b button[data-cv=shut]:not([hidden]){display:inline-block!important}
+.cv3.fx .cv3b button:not([data-cv=close]){color:rgba(255,255,255,.8)}
+.cv3.fx .cv3b button:focus-visible{outline:2px solid rgb(var(--acc));outline-offset:2px;border-radius:8px}
+
+/* proporciones reales: fundas finas, digipak apaisado (140×125 mm) y cantos con el color de la tapa */
+.fx .cv3s{--T:calc(var(--D)*.3)}
+.fx.dgp .cv3s,.fx.dgp2 .cv3s{height:calc(var(--W)*.9)}
+.fx.dgp .fxe.t,.fx.dgp2 .fxe.t{transform:rotateX(90deg) translateZ(calc(var(--W)*.45))}
+.fx.dgp .fxe.b,.fx.dgp2 .fxe.b{transform:rotateX(-90deg) translateZ(calc(var(--W)*.45))}
+.fx.cdk .fxdisc{--dd:calc(var(--W)*.84)}
+.fx.cdk .fxwell{left:auto;top:3%;height:94%;width:auto;aspect-ratio:1;right:50%;transform:translateX(50%)}
+.fx.cdk .fxhub{top:50%;left:50%;height:auto;aspect-ratio:1;transform:translate(-50%,-50%)}
+.fx .cv3s .fxe,.fx .cv3s .fxe.t,.fx .cv3s .fxe.b{background:linear-gradient(rgba(0,0,0,.34),rgba(0,0,0,.34)),var(--art) center/cover #2b2833}
+
+/* pulido: cartón, laminado, ranura de la funda, surcos y reflejos */
+/* boca de la funda */
+.fx:not(.cdk) .cv3s .fxe.r{background:linear-gradient(90deg,#d8d0bd 0 18%,#08070a 30% 70%,#d8d0bd 82%)}
+.fx .fxdisc .jwdk.k::after{content:'';position:absolute;inset:0;border-radius:50%;pointer-events:none;mix-blend-mode:screen;opacity:.35;background:conic-gradient(from 40deg,transparent,#f6a,#fd6,#6fc,#6af,transparent 30% 50%,#a7f,#6cf,#9f8,transparent 80%)}
+
+/* 4.0: la funda se queda a la vista, bolsillos del gatefold, surcos por tema y lados */
+.cv3.fx.cdk .cv3cn{display:none!important}
+.fx:not(.cdk) .cv3s .fxe,.fx:not(.cdk) .cv3sh{opacity:var(--oc,1)}
+.cv3.fx .cv3b button[data-cv=play]:not([hidden]){display:inline-block!important}
+.fx.lp2g .fxin::after{content:'';position:absolute;top:2%;bottom:2%;width:1.4%;pointer-events:none;background:#15120d;box-shadow:0 0 6px rgba(0,0,0,.6)}
+.fx.lp2g .fxin.l::after{left:0;border-radius:0 40% 40% 0/0 8% 8% 0}
+.fx.lp2g .fxin.r::after{right:0;border-radius:40% 0 0 40%/8% 0 0 8%}
+.fxside{position:absolute;left:50%;top:36%;transform:translateX(-50%);z-index:1;font:900 calc(var(--W)*.028) system-ui;color:#fff;text-shadow:0 1px 3px #000}
+.sleeve.f-lp2,.sleeve.f-lp2g{isolation:isolate}
+.fxside{min-width:1.5em;line-height:1.5em;border-radius:50%;text-align:center;background:rgba(0,0,0,.65)}
+
+/* N×LP y funda interior compartida de 2×LP / N×LP */
+.hero.alh .sleeve.f-lp3,.hero.alh .sleeve.f-lp4,.hero.alh .sleeve.f-lp5,.hero.alh .sleeve.f-lp6,.hero.alh .sleeve.f-lp7,.hero.alh .sleeve.f-lp8,.hero.alh .sleeve.f-lp9,.hero.alh .sleeve.f-lp10{margin-right:calc(var(--sv)*.6)}
+.sleeve.f-lp3,.sleeve.f-lp4,.sleeve.f-lp5,.sleeve.f-lp6,.sleeve.f-lp7,.sleeve.f-lp8,.sleeve.f-lp9,.sleeve.f-lp10{isolation:isolate}
+.fxinner{position:absolute;left:2%;top:2%;width:96%;height:96%;transform-style:preserve-3d;cursor:pointer;visibility:hidden;will-change:transform}
+.fx .fxinner .cv3sf:not(.up){-webkit-mask:radial-gradient(circle closest-side at 50% 50%,transparent 0 31%,#000 31.6%);mask:radial-gradient(circle closest-side at 50% 50%,transparent 0 31%,#000 31.6%)}
+.fx .fxinner .cv3sf.f{transform:translateZ(calc(var(--s)*.008))}
+.fx .fxinner .cv3sf.k{transform:rotateY(180deg) translateZ(calc(var(--s)*.008))}
+.fmtn{cursor:pointer}
+.fmtn .fmtst{margin-left:auto;display:flex;align-items:center;gap:6px}
+.fmtst button{width:28px;height:28px;border-radius:50%;border:1px solid currentColor;background:none;color:inherit;font-size:18px;line-height:1;cursor:pointer}
+.fmtst i{font-style:normal;font-weight:800;min-width:1.4em;text-align:center}
+.cv3.fx .cv3b button[data-cv=all]:not([hidden]){display:inline-block!important}
+.fmtg .fmtn{grid-column:1/-1}

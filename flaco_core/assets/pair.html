@@ -1,0 +1,24 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Emparejar dispositivo - FLACo!</title><style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#131018;color:#f5f1f9;font:16px/1.5 system-ui,Segoe UI,sans-serif;padding:24px}
+.c{max-width:420px;width:100%;text-align:center}h1{margin:.2em 0}p{color:#a69cb3}
+input,select,button{font:inherit;border-radius:10px;border:1px solid #3a3347;background:#1b1822;color:#f5f1f9;padding:12px;width:100%;box-sizing:border-box;margin:6px 0}
+input{text-align:center;letter-spacing:.3em;font-size:26px;text-transform:uppercase}
+button{background:#8f8bff;border-color:#8f8bff;color:#0b0a0e;font-weight:700;cursor:pointer}#m{min-height:1.6em;margin-top:10px}.e{color:#ff8d8d}.o{color:#8fe0a0}a{color:#a69cb3}
+</style></head><body><div class="c"><h1>Emparejar dispositivo</h1>
+<p>Escribi el codigo que aparece en la pantalla de tu consola.</p>
+<input id="code" maxlength="9" placeholder="XXXX-XXXX" autocomplete="off" autofocus>
+<select id="scope"><option value="write">Lectura y escritura (me gusta, playlists, jams)</option><option value="read">Solo lectura (explorar y escuchar)</option></select>
+<button id="go">Aprobar</button><div id="m"></div><p><small>Se crea una API key solo para ese dispositivo. La podes revocar cuando quieras en Mi cuenta.</small></p></div>
+<script>
+var $=function(i){return document.getElementById(i)},m=$('m');
+var c=new URLSearchParams(location.search).get('code');if(c)$('code').value=c;
+function say(t,k){m.className=k||'';m.textContent=t}
+fetch('/api/me').then(function(r){return r.json()}).then(function(d){if(!d.user)say('Primero entra con tu cuenta en la pagina principal y volve aca.','e')}).catch(function(){});
+$('go').onclick=function(){
+ say('Aprobando...');
+ fetch('/api/device/approve',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:$('code').value,scope:$('scope').value})})
+ .then(function(r){return r.json().then(function(j){return[r.ok,j]})})
+ .then(function(a){if(a[0])say('Listo: ya podes volver a la consola.','o');else say(a[1].error||'No se pudo aprobar','e')})
+ .catch(function(){say('Sin conexion con el servidor','e')})};
+</script></body></html>

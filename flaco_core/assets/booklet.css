@@ -1,0 +1,70 @@
+/* ---------- cuadernillo del CD (3.8) ---------- */
+.chip.bkc{appearance:none;border:0;cursor:pointer;font:inherit;font-size:12.5px;color:inherit;background:rgba(var(--fg),.09)}
+.chip.bkc:hover{background:rgba(var(--acc),.22)}
+.chip.bkc svg{width:14px;height:14px;flex:none}
+/* lector: el librito sobre un fondo oscuro, por encima del visor 3D (z 48) */
+.bkr{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;color:#fff;background:radial-gradient(ellipse at 50% 42%,rgba(44,37,58,.94),rgba(5,4,8,.98) 74%);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);opacity:0;transition:opacity .25s;outline:0;-webkit-user-select:none;user-select:none;overscroll-behavior:contain;--pw:300px;--ph:300px}
+.bkr.on{opacity:1}
+.bkr-top{display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top,0px)) 16px 8px;flex:none}
+.bkr-t{flex:1;min-width:0;display:flex;flex-direction:column}
+.bkr-t b{font-size:16px;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bkr-t span{font-size:12.5px;color:rgba(255,255,255,.58)}
+.bkr-tb{display:flex;gap:8px;flex:none}
+.bkr button{appearance:none;border:0;cursor:pointer;font:inherit;color:#fff}
+.bkr-tb button{font-weight:650;font-size:13.5px;background:rgba(255,255,255,.12);padding:8px 16px;border-radius:99px;transition:background .2s,transform .2s}
+.bkr-tb button:hover{background:rgba(255,255,255,.22)}.bkr-tb button:active{transform:scale(.96)}
+.bkr-tb button.pri{background:#fff;color:#111}.bkr-tb button.pri:hover{background:#e9e6ee}
+.bkr-st{position:relative;flex:1;min-height:0;overflow:hidden;cursor:pointer;touch-action:none}
+.bkr.zm .bkr-st{cursor:grab}.bkr.dr .bkr-st{cursor:grabbing}
+.bkr-pan{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;transform-origin:50% 50%}
+.bkr.dr .bkr-pan{transition:none}
+.bkr-sh{perspective:calc(var(--pw)*5);transition:transform .6s cubic-bezier(.3,.7,.2,1)}
+.bkr-book{position:relative;width:calc(var(--pw)*2);height:var(--ph);transform-style:preserve-3d}
+/* cada hoja pivotea sobre el lomo (el medio del libro): frente = página derecha, dorso = página izquierda */
+.bkr-lf{position:absolute;left:50%;top:0;width:var(--pw);height:100%;transform-origin:0 50%;transform-style:preserve-3d;transition:transform .75s cubic-bezier(.45,.05,.25,1)}
+.bkr.jmp .bkr-lf,.bkr.jmp .bkr-sh,.bkr.calm .bkr-lf,.bkr.calm .bkr-sh{transition:none}
+.bkr-fc{position:absolute;inset:0;overflow:hidden;background:#17141c;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.06)}
+.bkr-fc.bk{transform:rotateY(180deg)}
+.bkr-fc img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;-webkit-user-drag:none}
+/* sombra del lomo sobre cada página */
+.bkr-fc::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,.42),rgba(0,0,0,.08) 7%,transparent 16%)}
+.bkr-fc.bk::after{background:linear-gradient(270deg,rgba(0,0,0,.42),rgba(0,0,0,.08) 7%,transparent 16%)}
+.bkr-no{position:absolute;inset:0;display:grid;place-items:center;padding:12%;text-align:center;font-size:13px;color:rgba(255,255,255,.5)}
+.bkr-nav{position:absolute;top:50%;width:46px;height:46px;margin-top:-23px;border-radius:50%;background:rgba(255,255,255,.12)!important;font-size:30px;line-height:1;display:grid;place-items:center;padding:0 0 4px;transition:background .2s,opacity .2s}
+.bkr-nav:hover:not(:disabled){background:rgba(255,255,255,.25)!important}
+.bkr-nav:disabled{opacity:.25;cursor:default}
+.bkr-nav.p{left:max(10px,env(safe-area-inset-left,0px))}.bkr-nav.n{right:max(10px,env(safe-area-inset-right,0px))}
+.bkr-bot{flex:none;display:flex;flex-direction:column;align-items:center;gap:8px;padding:6px 20px calc(12px + env(safe-area-inset-bottom,0px))}
+.bkr-cap{font-size:13.5px;font-weight:650;font-variant-numeric:tabular-nums}
+.bkr-sl{width:min(560px,86vw);accent-color:rgb(var(--acc,143,139,255));cursor:pointer}
+/* vista de todas las páginas */
+.bkr-gr{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;background:rgba(8,6,12,.96)}
+.bkr-gr[hidden]{display:none}
+.bkr-gh{display:flex;align-items:center;justify-content:space-between;padding:calc(12px + env(safe-area-inset-top,0px)) 18px 10px;flex:none}
+.bkr-gh b{font-size:16px}
+.bkr-gh button{font-weight:650;font-size:13.5px;background:#fff;color:#111;padding:8px 18px;border-radius:99px}
+.bkr-gg{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:12px;padding:6px 18px calc(18px + env(safe-area-inset-bottom,0px));align-content:start}
+.bkr-gt{position:relative;display:flex;flex-direction:column;gap:6px;align-items:center;background:none;padding:6px;border-radius:12px;border:2px solid transparent!important;transition:background .2s,border-color .2s}
+.bkr-gt:hover{background:rgba(255,255,255,.08)}
+.bkr-gt.on{border-color:rgb(var(--acc,143,139,255))!important;background:rgba(var(--acc,143,139,255),.16)}
+.bkr-gt img,.bkr-gt i{display:block;width:100%;aspect-ratio:1;object-fit:contain;background:#17141c;border-radius:4px}
+.bkr-gt span{font-size:12px;color:rgba(255,255,255,.7)}
+@media(max-width:700px){.bkr-nav{width:40px;height:40px;margin-top:-20px;font-size:26px;background:rgba(255,255,255,.16)!important}.bkr-tb button{padding:8px 13px}}
+@media(max-height:480px){.bkr-bot{padding-top:2px}.bkr-t span{display:none}}
+
+/* administrador de páginas */
+.mb.bkm{width:min(680px,100%)}
+.bkms{font-size:13.5px;line-height:1.45;margin:0 0 4px}
+.bkmg{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;margin:12px 0;max-height:44vh;overflow:auto;padding:2px}
+.bkmc{position:relative;display:flex;flex-direction:column;border-radius:10px;overflow:hidden;background:rgba(var(--fg),.06);border:1px solid var(--ln)}
+.bkmc img{display:block;width:100%;aspect-ratio:1;object-fit:contain;background:#17141c}
+.bkmc>b{position:absolute;left:6px;top:6px;min-width:22px;height:22px;padding:0 6px;border-radius:99px;background:rgba(0,0,0,.65);color:#fff;font-size:12px;display:grid;place-items:center;font-variant-numeric:tabular-nums}
+.bkmb{display:flex;justify-content:space-between;gap:2px;padding:4px}
+.bkmb button{flex:1;appearance:none;border:0;cursor:pointer;font:inherit;font-size:14px;line-height:1;padding:6px 0;border-radius:7px;background:rgba(var(--fg),.08);color:var(--tx)}
+.bkmb button:hover:not(:disabled){background:rgba(var(--acc),.28)}
+.bkmb button:disabled{opacity:.3;cursor:default}
+.bkmb button[data-a=del]:hover{background:rgba(255,122,122,.3)}
+.bkmz{margin:8px 0}
+.bkmst{min-height:1.3em;margin:4px 0 0;font-size:13px;color:var(--mu)}
+.mb.bkm.bkbusy,.bkbusy .bkm{opacity:.75}
+.bkbusy .bkmb button,.bkbusy .mr button{pointer-events:none}

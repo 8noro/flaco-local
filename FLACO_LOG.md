@@ -1,0 +1,76 @@
+# Log FLACo! Local
+
+## 3.53
+- Doble clic en un .flacpl: pregunta si querés instalarlo (asociación en Linux y Windows).
+- Botón «Reanudar»: lo que suena se guarda en disco cada 3 s (reanudar.json). CD, DVD y jam no.
+- Sin probar en Windows.
+
+## 3.52
+- Bug: tras actualizar un plugin, Mis plugins podía mostrar el icono anterior (misma URL). Ahora la URL cambia con el archivo.
+- Si la tienda republica un plugin con el mismo número de versión (otro sha256), ofrece "Actualizar".
+
+## 3.51
+- Tienda y Mis plugins usan todo el ancho (antes, tope de 3 columnas). El filtro "Todos" salía como "All".
+
+## 3.50
+- Tienda: botón "Actualizar tienda" (vuelve a bajar la lista, los iconos y las capturas).
+
+## 3.49
+- Descripciones y fichas de plugins con Markdown completo (local/md.js: markdown-it 14.3.3, footnote 4.0.0, DOMPurify 3.5.1; funciona sin internet).
+
+## 3.48
+- Mis plugins en tarjetas, centrado, con descripción, botón Info (#/plugins/info/<id>, anda sin internet), actualización a mano y "Más en la tienda".
+
+## 3.47
+- Desinstalar es de un clic (sin confirmación).
+- Tienda: varios autores ("authors": [{name, url}]) y botones de links ("links": [{label, url}]) en la ficha; solo https. Sigue leyendo author/author_url.
+- Plugins en caliente: instalar no recarga; si hace falta, aviso para recargar la página o reiniciar (parches o hilos sin on_unload). Las rutas de plugins pasan por /_plugins/<id>/<path>.
+
+## 3.46
+- plugin.json: "os" (windows, linux, macos) y "min_app"; si no se cumplen no se instala ni se carga. Iconos en local/os/.
+- Los tres plugins piden 3.46. Al cambiar la numeración de versiones hay que actualizar min_app.
+
+## 3.45
+- Plugins y Tienda rediseñadas: iconos (icon.svg en el plugin y en media/<id>/), animaciones; volver a la tienda arreglado.
+- Desinstalar borra archivos y datos (.desinstalados.json solo para los incluidos).
+
+## 3.44
+- Bug de 3.43: plColor repetido (ya existía en modern.html) impedía cargar extra.js: sin fuente ni botón de Plugins. Renombrado a plTono; probado en Chromium.
+
+## 3.43
+- Tienda: autor y fechas (plugin.json: author, author_url, created, updated) y ficha por plugin (#/plugins/tienda/<id>) con galería y texto desde media/<id>/ del repo flaco-plugins.
+- Plugins incluidos: discogs-arte 1.2 (base 1.1), discord-rpc 1.1, nombres-capitulos 1.1.
+- Pendiente: subir el repo actualizado y agregar capturas.
+
+## 3.42
+- DVD Linux: libVLC (local/vlclib.py = python-vlc 3.0.21203) embebido por XID, OSD en ventana popup transparente; se fuerza GDK_BACKEND=x11. Se quitó GStreamer del DVD.
+- Pendiente: probar con DVD real en KDE/Wayland.
+
+## 3.41
+- DVD Linux usa local/osd.py sobre cairo (dvdgtk.py); mouse reenviado al menú con send_mouse_event.
+- Pendiente: probar con un DVD real. Audio/subtítulos siguen sin selector en Linux; botones de plugins solo en Windows.
+
+## 3.40
+- Bug: la barra mostraba la tapa del CD anterior (dirección fija /api/cover/album/-1). Ahora cov() usa cdCov().
+
+## 3.39
+- Cabecera de la tienda con lockup del brand kit, sin caja; desinstalados con nombre real.
+
+## 3.38
+- Desinstalar/restaurar plugins (plugins.py, tienda.py, extra.js); título de la tienda.
+
+## 3.37
+- local/salida.py nuevo (Pulse simple / waveOut por ctypes, 80 ms); ffplay.py lo usa, rampa de volumen; ffplay.js manda el volumen al instante.
+- Tienda en #/plugins/tienda (extra.js).
+- Pendiente: probar el sonido en PC real (Linux y sobre todo Windows).
+
+## 3.36
+- local/ffplay.py y ffplay.js: corte instantáneo (segundo ffplay en espera), empalme sin hueco (/_local/api/ffplay/next), reloj desde el primer audio, -autoexit.
+- Pendiente: probar en la PC real; crossfade no anda en temas que van por ffplay.
+- Plugins: incluidos en app/plugins, del usuario en DATA_DIR/addons (gana la versión más alta); eventos track/play/pause; MPRIS; ReplayGain.
+- Futuro: tienda de plugins (repo de GitHub) y actualizador (Windows instala; Linux solo avisa, se actualiza por pacman).
+- Bug (Franche): los atajos (/, f, l, q, m, s, flechas) se disparaban al escribir en campos de texto. Arreglado en modern.html.
+- ffplay en Windows (retraso en ALAC): el repuesto se prepara en segundo plano, tiempos en flaco.log, el instalador cierra la app abierta. Falta confirmar en Windows.
+- ffplay abierto desde el arranque (44,1 kHz) para que el primer play no espere 300 ms.
+- Tienda de plugins (local/tienda.py) contra github.com/8noro/flaco-plugins; instala en addons, verifica sha256 y min_app.
+- Bug: la forma de Artaud iba al álbum con id 39. Ahora se reconoce por artista y nombre (shapes.py). El plugin forma-vinilo ya no hace falta.

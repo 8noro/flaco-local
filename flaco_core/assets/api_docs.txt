@@ -1,0 +1,88 @@
+
+GET /api | Servidor | Indice de la API: version, autenticacion, usuario actual y conteos
+GET /api/status | Servidor | Estado del servidor, escaneo de la biblioteca y conteos
+GET /api/home | Biblioteca | Datos de la portada
+GET /api/about | Servidor | Datos del Acerca de
+GET /api/artists | Biblioteca | Artistas (todos, o paginados con limit y offset) | limit:i:Maximo de resultados;offset:i:Desde cual empezar
+GET /api/albums | Biblioteca | Albumes | sort:s:recent, year o name;limit:i:Maximo (800 por defecto, 5000 como tope);offset:i:Desde cual empezar
+GET /api/artist/<int:aid> | Biblioteca | Un artista con sus albumes y temas
+GET /api/album/<int:alid> | Biblioteca | Un album con sus temas
+GET /api/track/<int:tid> | Biblioteca | Un tema
+GET /api/track/<int:tid>/info | Biblioteca | Ficha del tema: puntajes, comentarios y reproducciones
+GET /api/tracks | Biblioteca | Varios temas por id | ids!s:Ids separados por coma (hasta 500)
+GET /api/list/tracks | Biblioteca | Todos los temas, paginados | limit:i:Maximo (100 por defecto, 500 como tope);offset:i:Desde cual empezar;sort:s:title, recent, rating, views o artist;artist:i:Id de artista;album:i:Id de album;q:s:Texto en el titulo;hires:b:Solo hi-res
+GET /api/random | Biblioteca | Temas al azar | n:i:Cuantos (1 a 50);hires:b:Solo hi-res
+GET /api/search | Biblioteca | Busca artistas, albumes y temas | q!s:Texto a buscar
+GET /api/lyrics/<int:tid> | Letras | Letra del tema (con tiempos si hay)
+GET /api/lyrics/<int:tid>/tr | Letras | Traducciones aprobadas de la letra
+GET /api/cover/<kind>/<int:cid> | Imagenes | Portada (kind: album o artist) | s:i:Tamano en px: 0 (original), 128, 320, 640 o 1000
+GET /api/banner/<int:aid> | Imagenes | Banner de un artista
+GET /api/avatar/<path:uid> | Imagenes | Foto de perfil de un usuario
+GET /api/plcover/<int:pid> | Imagenes | Portada de una playlist
+GET /api/backcover/<int:alid> | Imagenes | Contraportada de un album (404 si no tiene; la sube un admin o personalizador)
+GET /api/disc/<int:alid> | Imagenes | Galleta entera (el disco de vinilo) de un album para el visor 3D (404 si no tiene; la sube un admin o personalizador)
+GET /api/center/<int:alid> | Imagenes | Centro (etiqueta) del vinilo, lado A (404 si no tiene)
+GET /api/center2/<int:alid> | Imagenes | Centro (etiqueta) del vinilo, lado B (404 si no tiene)
+GET /api/sleeve/<int:alid> | Imagenes | Funda interior de papel del vinilo de un album, lado A (404 si no tiene; la sube un admin o personalizador)
+GET /api/sleeve2/<int:alid> | Imagenes | Funda interior del vinilo, lado B (404 si no tiene)
+GET /api/ubanner/<path:uid> | Imagenes | Banner del perfil de un usuario
+GET /api/stream/<int:tid> | Reproduccion | Audio del tema (acepta Range). Sin parametros: el archivo original | q:s:source, flac16 o una calidad (mp3_320, opus_128...);max_kbps:i:Elige la mejor calidad que no pase de este bitrate
+GET /api/plan | Reproduccion | Que calidades convienen para un tema segun la conexion medida | track!i:Id del tema;c:s:Formatos que reproduce el cliente (mp3,aac,opus,flac...);s:n:Velocidad sostenida (kbps);p:n:Velocidad pico (kbps);cv:n:Variacion de la velocidad
+POST /api/prepare | Reproduccion | Pide transcodear un tema en una calidad (no escribe nada de tu cuenta) | - | track!i:Id del tema;q:s:Calidad
+GET /api/tx-status | Reproduccion | Estado del transcodeo de un tema en una calidad: ready, none, working o queued (con segundos y turno) | track!i:Id del tema;q:s:Calidad
+GET /api/m3u/album/<int:alid> | Listas M3U | Album como lista M3U (VLC, mpv, reproductores de red) | q:s:Calidad;api_key:s:Tu key (para que el reproductor pueda entrar)
+GET /api/m3u/playlist/<int:pid> | Listas M3U | Playlist como lista M3U | q:s:Calidad;api_key:s:Tu key
+GET /api/m3u/likes | Listas M3U | Tus me gusta como lista M3U | q:s:Calidad;api_key:s:Tu key
+GET /api/me | Cuenta | Quien sos para esta key o sesion (usuario, permisos, ajustes)
+GET /api/me/standing | Cuenta | Estado de tu cuenta: nivel (0 a 4), avisos, qué se limita en tu nivel y cuándo mejora
+POST /api/me | Cuenta | Cambia nombre, ajustes o privacidad | - | name:s:Nombre visible;settings:a:Objeto de ajustes;share_now:b:Mostrar lo que escucho;allow_req:b:Aceptar solicitudes;lb_mode:s:public, anonymous o hidden
+GET /api/likes | Me gusta | Tus me gusta | full:b:Con los datos completos de cada tema
+POST /api/like | Me gusta | Da o quita un me gusta | - | track!i:Id del tema;on!b:true da, false quita
+GET /api/playlists | Playlists | Tus playlists y las que comparten tus amigos
+POST /api/playlists | Playlists | Crea una playlist | - | name!s:Nombre;tracks:a:Ids de temas para empezar
+GET /api/playlist/<int:pid> | Playlists | Una playlist con sus temas
+POST /api/playlist/<int:pid> | Playlists | Cambia nombre, si se comparte, descripcion o color | - | name:s:Nombre;shared:b:Compartida con amigos;descr:s:Descripcion;color:s:Color
+DELETE /api/playlist/<int:pid> | Playlists | Borra una playlist
+POST /api/playlist/<int:pid>/add | Playlists | Agrega temas | - | tracks!a:Ids de temas
+POST /api/playlist/<int:pid>/remove | Playlists | Quita un tema (por el id de fila `row`) | - | row!i:Id de fila dentro de la playlist
+POST /api/playlist/<int:pid>/order | Playlists | Reordena | - | rows!a:Ids de fila en el orden nuevo
+GET /api/recs | Descubrir | Recomendaciones para vos
+GET /api/stats | Descubrir | Tus estadisticas de escucha | p:s:Periodo (year, month, week, all...)
+GET /api/leaderboard | Descubrir | Ranking de donaciones
+POST /api/played | Historial | Registra una reproduccion | - | track!i:Id del tema;sec:n:Segundos escuchados
+POST /api/view/<int:tid> | Historial | Cuenta una vista del tema
+POST /api/me/now | Historial | Informa que estas escuchando ahora | - | track:i:Id del tema;playing:b:Esta sonando
+POST /api/rate/<int:tid> | Puntajes y comentarios | Puntua un tema (0,5 a 5; 0 quita el voto) | - | stars!n:Estrellas
+POST /api/track/<int:tid>/comment | Puntajes y comentarios | Comenta un tema | - | text!s:Texto (500 max)
+DELETE /api/comment/<int:cid> | Puntajes y comentarios | Borra un comentario tuyo
+POST /api/me/profile | Perfil | Edita tu perfil (bio, pronombres, links, color, visibilidad pvis: friends, all o none)
+POST /api/me/pin | Perfil | Fija o quita un tema o artista en tu perfil | - | kind!s:track o artist;id!i:Id del tema o del artista;on:b:true fija, false quita
+POST /api/me/avatar | Perfil | Sube tu foto de perfil (multipart, campo file)
+DELETE /api/me/avatar | Perfil | Quita tu foto de perfil
+POST /api/me/banner | Perfil | Sube el banner de tu perfil (multipart, campo file)
+DELETE /api/me/banner | Perfil | Quita el banner de tu perfil
+POST /api/me/code | Perfil | Genera un codigo de amigo nuevo
+POST /api/me/history/clear | Historial | Borra tu historial de reproducciones
+POST /api/playlist/<int:pid>/cover | Playlists | Sube la portada de una playlist (multipart, campo file)
+DELETE /api/playlist/<int:pid>/cover | Playlists | Quita la portada de una playlist
+POST /api/donate/<int:tid> | Donaciones | Dona un FLAC que reemplace a un tema con perdida (multipart: file, tos=1, tos_version)
+POST /api/donate-lyrics/<int:tid> | Donaciones | Dona una letra .lrc o .ttml (multipart: file, tos=1, tos_version)
+POST /api/donate-lyrics/<int:lid>/cancel | Donaciones | Cancela una letra donada que sigue pendiente
+POST /api/donate-translation/<int:tid> | Donaciones | Dona una traduccion .lrc o .ttml (multipart: file, lang, tos=1, tos_version)
+POST /api/donate-translation/<int:lid>/cancel | Donaciones | Cancela una traduccion pendiente
+GET /api/donations | Donaciones | Tus donaciones y su estado
+POST /api/donations/seen | Donaciones | Marca tus donaciones como vistas
+POST /api/donations/<int:did>/cancel | Donaciones | Cancela una donacion pendiente
+POST /api/feedback | Descubrir | Manda una sugerencia o un bug | - | kind!s:feature o bug;text!s:Texto (5 a 1500 caracteres)
+GET /api/feedback/mine | Descubrir | Tus sugerencias y bugs y su estado
+GET /api/friends | Amigos | Tus amigos y solicitudes
+POST /api/friends/add | Amigos | Manda una solicitud | - | code!s:Usuario o codigo de amigo
+POST /api/friends/accept | Amigos | Acepta una solicitud | - | id!s:Usuario
+POST /api/friends/remove | Amigos | Quita un amigo o rechaza una solicitud | - | id!s:Usuario
+GET /api/user/<path:uid> | Amigos | Pagina de una persona: perfil (si te deja verlo; si no, locked) y, si son amigos, que escucha, su jam y playlists compartidas
+GET /api/profile/<path:uid> | Amigos | Igual que /api/user/<id> (alias)
+POST /api/jam | Jams | Crea una jam (privada salvo que mandes public=true) | - | public:b:Visible para tus amigos
+GET /api/jam/<code> | Jams | Estado de una jam (sondear cada ~1 s) | v:i:Version que ya tenes
+POST /api/jam/<code>/leave | Jams | Salir de la jam
+POST /api/jam/<code>/ctrl | Jams | Solo el anfitrion: quien controla (ctrl: all o host) y si es publico (public) | - | ctrl:s:all o host;public:b:Visible para tus amigos
+POST /api/jam/<code>/act | Jams | Acciones de cola (set, add, next_add, remove, move, clear, ended...)
