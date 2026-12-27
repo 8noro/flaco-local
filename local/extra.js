@@ -3,8 +3,8 @@
 const LC={st:null,timer:0};
 async function lcLoad(){LC.st=await api('/_local/api/status');return LC.st}
 
-function localPanels(){const s=LC.st;
- if(!s){lcLoad().then(()=>{if(S.view.kind==='settings')route()}).catch(()=>{});return ''}
+function localPanelsInner(){const s=LC.st;
+ if(!s){lcLoad().then(()=>{if(S.view.kind==='settings')lcRefreshPanels()}).catch(()=>{});return ''}
  const c=s.custom_api,name=p=>p.split(/[\\/]/).filter(Boolean).pop()||p;
  const inp=(k,label,ph)=>`<label class="sub" style="display:block;font-size:12.5px;margin-top:10px">${label}<input data-lapi="${k}" value="${esc(c[k]||'')}" placeholder="${esc(ph)}" autocomplete="off" spellcheck="false" style="width:100%;box-sizing:border-box;margin-top:4px;padding:10px 12px;border-radius:10px;border:1px solid var(--ln);background:var(--s1);color:inherit"${k==='header_value'?' type="password"':''}></label>`;
  const sw=(attr,on,label)=>`<button class="sw${on?' on':''}" ${attr} role="switch" aria-checked="${on}" aria-label="${label}"></button>`;
@@ -19,6 +19,8 @@ function localPanels(){const s=LC.st;
   ${setRow('Probarla antes que LRCLIB','',sw('data-la="apifirst"',c.first,'Probar primero'))}
   ${inp('url','Dirección','https://mi.api/letra?a={artist}&t={title}')}${inp('header_name','Cabecera (opcional)','Authorization')}${inp('header_value','Valor de la cabecera','')}${inp('synced_field','Campo con la letra sincronizada','syncedLyrics')}${inp('plain_field','Campo con la letra sin tiempos','plainLyrics')}
   <p><button class="btn pri" data-la="apisave">Guardar API</button></p></details></div>`}
+function localPanels(){return `<div id="lc-panels" style="display:contents">${localPanelsInner()}</div>`}
+function lcRefreshPanels(){const el=document.getElementById('lc-panels');if(el){el.innerHTML=localPanelsInner();return true}return false}
 
 /* ---------- Archivo FLACo!: comparar la biblioteca y bajar lo que falta ---------- */
 function archivePanel(s,row){return `<div class="panel2"><h3>Archivo FLACo!</h3>${row('Arte, letras y datos','Compara tus álbumes con el archivo y baja lo que te falta: imágenes, letras, biografías, fechas y formatos. Tus carpetas no se tocan',`<button class="btn pri" data-ar="open">${ic('refresh','sm')} Comparar</button>`)}
@@ -63,11 +65,11 @@ const API_UI={tok:'',show:false};
 const UPD_UI={res:null,busy:false,job:null,timer:0};
 async function lcCheckUpdates(fresh,notify){
  if(UPD_UI.busy)return;UPD_UI.busy=true;
- if(S.view.kind==='settings')route();
+ if(S.view.kind==='settings')lcRefreshPanels();
  try{UPD_UI.res=await api('/_local/api/updates'+(fresh?'?fresh=1':''));
-  if(notify)toast(UPD_UI.res.ok?(UPD_UI.res.update_available?'Hay una actualización disponible':'Estás en la última versión'):'No se pudo comprobar')}
+  if(notify)toast(UPD_UI.res.ok?(UPD_UI.res.update_available?'Hay una actualización disponible':(UPD_UI.res.ahead?'Estás probando una versión más nueva que GitHub':'Estás en la última versión')):'No se pudo comprobar')}
  catch(e){UPD_UI.res={ok:false,error:e.msg||'Error al comprobar'};if(notify)toast('No se pudo comprobar')}
- UPD_UI.busy=false;if(S.view.kind==='settings')route()}
+ UPD_UI.busy=false;if(S.view.kind==='settings')lcRefreshPanels()}
 const updName=u=>u.channel==='dev'?`${u.latest.version} (dev ${u.latest.dev_version})`:u.latest.version;
 const updJob=j=>j.error?'No se pudo actualizar: '+j.error:j.step+(j.step==='Descargando'&&j.percent?' '+j.percent+'%':'');
 /* ventana de aviso: cambios, botón y progreso */
@@ -115,13 +117,15 @@ async function devDialog(){if(document.getElementById('dev-dlg'))return;
 /* la ventana cargó: si es una versión recién instalada, queda confirmada */
 addEventListener('load',()=>setTimeout(()=>post('/_local/api/updates/ready').catch(()=>{}),1500));
 function updatePanel(s,sw,row){
- const ver=s.developer_mode?`${esc(s.version)} (dev ${esc(s.dev_version)})`:esc(s.version);
+ const baseVer=s.developer_mode?`${esc(s.version)} (dev ${esc(s.dev_version)})`:esc(s.version);
  const u=UPD_UI.res;
+ const ver=(u&&u.ok&&u.ahead&&!u.update_available)?`${baseVer} · <span style="opacity:.75">Probando versión local</span>`:baseVer;
  let msg='Tocá «Buscar» para comprobar';
  if(UPD_UI.busy)msg='Comprobando…';
  else if(u){
   if(!u.ok)msg='No se pudo comprobar: '+esc(u.error||'sin conexión');
   else if(u.update_available)msg=`<b>Hay una versión nueva: ${esc(updName(u))}</b>`;
+  else if(u.ahead)msg=`Estás probando una versión más nueva que GitHub (local ${esc(s.dev_version)} vs ${esc(u.latest.dev_version)} en git)`;
   else msg='Estás al día ('+(s.developer_mode?'canal dev':'canal usuario')+')';
  }
  return `<div class="panel2"><h3>Actualizaciones</h3>
@@ -175,7 +179,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-la]'
  else if(a==='apion'||a==='apifirst'||a==='apisave'){const api_={};$$('[data-lapi]').forEach(i=>api_[i.dataset.lapi]=i.value.trim());
   if(a==='apion')api_.enabled=!s.custom_api.enabled;if(a==='apifirst')api_.first=!s.custom_api.first;
   if(await lcSave({custom_api:api_})&&a==='apisave')toast('API guardada')}
- route()});
+ if(!lcRefreshPanels())route()});
 
 /* ---------- CD de audio: las pistas entran a la cola de FLACo! y suenan en la barra de siempre ---------- */
 const CD={d:null,disc:'',edit:false,busy:false,was:false,anim:false,run:0,shown:false,leaving:false,left:0,note:''};
@@ -326,7 +330,7 @@ function wiiStage(mode){
  el.dataset.mode=mode;el.classList.toggle('dvd',!!(CD.d&&CD.d.dvd));wiiText(el,mode,spin);
  if(mode==='found'&&!el.dataset.go){el.dataset.go='1';wiiReveal(el)}}
 /* al detectar el disco, el CD se chupa el texto letra por letra */
-function wiiText(el,mode,spin){const [tt,sb]=WIITXT[mode],h=el.querySelector('h1'),p=el.querySelector('p');
+function wiiText(el,mode,spin){const [tt,sb]=WIITXT[mode].map(x=>window.FLACO_T?window.FLACO_T(x):x),h=el.querySelector('h1'),p=el.querySelector('p');
  if(el.dataset.txt!==tt){el.dataset.txt=tt;h.innerHTML=[...tt].map(c=>`<span aria-hidden="true">${c}</span>`).join('');h.setAttribute('aria-label',tt);p.textContent=sb}
  const parts=[...h.children,p];
  if(!spin){delete el.dataset.out;parts.forEach(n=>n.getAnimations().forEach(a=>a.cancel()));return}

@@ -81,7 +81,10 @@ def check(developer_mode=False, force=False):
                 return {**base, "ok": False, "error": str(e)}
             _cache[developer_mode] = (time.monotonic(), remote)
     st = actualizador.state()
+    ahead = (_nums(DEV_VERSION) > _nums(remote["dev_version"])
+             or _nums(VERSION) > _nums(remote["version"]))
     return {**base, "ok": True, "latest": remote, "update_available": remote["update_available"],
+            "ahead": bool(ahead),
             "channel": "dev" if developer_mode else "stable", "notes": remote["notes"],
             "can_install": actualizador.installed(),
             "failed": st.get("fallida") == remote["sha"],

@@ -1,5 +1,29 @@
 # Log FLACo! Local
 
+## 3.67
+- Idiomas: corregidos el título de CD, la tienda de plugins, el reproductor en Ajustes y el aviso «Reanudar», revisando la app abierta.
+
+## 3.66
+- Idiomas: traducidos términos de donación, Novedades viejas y mensajes técnicos.
+
+## 3.65
+- Idiomas: traducidos cuenta, verificación y parte de términos y Novedades.
+
+## 3.64
+- Idiomas: traducidos reproductor, menús, playlists y subida de imágenes.
+
+## 3.63
+- Idiomas: traducidos Ajustes, diálogos y avisos.
+
+## 3.62
+- Idiomas: traducidos «Acerca de» y buena parte de CD/DVD y plugins. El porcentaje ahora cuenta las frases que faltan.
+
+## 3.61
+- Ajustes → Idioma: llega Shakespearean English (estilo Minecraft) y una primera base de italiano, francés, alemán, chino y japonés. Lo que todavía no está traducido se ve en inglés.
+
+## 3.60
+- Ajustes → Idioma: menú propio de FLACo! en vez del desplegable del sistema, con la bandera dentro de cada opción.
+
 ## 3.57
 - Idioma en Ajustes: muestra el porcentaje de traducción (Español 100%, English 75%) con banderas SVG y catálogo extensible (`FLACO_I18N`) para sumar más idiomas en el futuro.
 
