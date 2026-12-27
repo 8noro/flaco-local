@@ -1,5 +1,11 @@
 # Log FLACo! Local
 
+## 3.54
+- Bug (Franche, Windows): [WinError 5] al desinstalar/actualizar un plugin con DLL (Codek Pack +). Cada paquete se descomprime en _unpacked/<origen>/<id>/<hash>-n; lo trabado se borra en otro arranque.
+- Bug: crujidos al mover el volumen con Morph encendido (GainNode sin rampa).
+- Crujidos sin Morph (MP3, FLAC y Codek Pack en el <audio>): el volumen llega a su valor en pasos cortos. Causa no confirmada.
+- Sin probar en Windows ni de oído.
+
 ## 3.53
 - Doble clic en un .flacpl: pregunta si querés instalarlo (asociación en Linux y Windows).
 - Botón «Reanudar»: lo que suena se guarda en disco cada 3 s (reanudar.json). CD, DVD y jam no.

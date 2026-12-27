@@ -3501,7 +3501,14 @@ function spinSync(){if(VSPIN&&!VSPIN.raf){VSPIN.t=performance.now();VSPIN.raf=re
    El control logico (S.idx, S.cur, interfaz, letra, estadisticas) pasa al tema nuevo cuando EMPIEZA el solapamiento; el <audio> viejo solo termina de bajar y se limpia.
    Con 0 s (o sin soporte) nada de esto se activa: XF.on() es false y todos los ganchos son no-ops. */
 const xfCl=x=>Math.min(1,Math.max(0,x));
-function setVol(v,save=true){S.vol=xfCl(+v||0);if(save)store.set('vol',S.vol);XF.vol()}
+function setVol(v,save=true){S.vol=xfCl(+v||0);if(save)store.set('vol',S.vol);volSuave()}
+/* el <audio> salta de un volumen a otro de golpe y cruje (WebView2): se llega de a pasos cortos */
+let volT=0;
+function volSuave(){clearInterval(volT);volT=0;
+ const directo=()=>XF.run||XF.arm||MX.dk||document.hidden;   /* con mezcla, Morph (rampa propia) o ventana oculta (timers frenados) */
+ if(directo())return XF.vol();
+ const paso=()=>{const v=D[0].volume,d=S.vol-v;if(directo()||Math.abs(d)<.012){clearInterval(volT);volT=0;XF.vol();return}const n=v+d*.25;D.forEach(a=>{a.volume=n})};
+ volT=setInterval(paso,8);paso()}
 const xfConsec=(a,b)=>!!(a&&b&&a.album_id===b.album_id&&(a.disc||1)===(b.disc||1)&&a.no>0&&b.no===a.no+1);   /* misma pista siguiente del mismo disco: ahi no hay crossfade */
 const xfBuf=b=>{try{const r=b.buffered;for(let i=0;i<r.length;i++)if(r.start(i)<=.25)return r.end(i)}catch(e){}return 0};
 const XF={run:false,mm:null,arm:null,old:null,nw:null,p:0,t0:0,pt:0,tp:0,dur:0,paused:false,dead:0,noted:'',bad:'',slog:'',
@@ -3812,7 +3819,7 @@ const MX={ctx:null,dk:null,bus:null,dry:null,wet:null,busy:false,mm:null,
   MX.dk=D.map(a=>{const d={a};d.src=c.createMediaElementSource(a);d.vg=g();d.ls=f('lowshelf');d.ls.frequency.value=220;d.ls.gain.value=0;d.hp=f('highpass');d.hp.frequency.value=0;d.lp=f('lowpass');d.lp.frequency.value=c.sampleRate/2;d.mg=g();
    d.src.connect(d.vg);d.vg.connect(d.ls);d.ls.connect(d.hp);d.hp.connect(d.lp);d.lp.connect(d.mg);d.mg.connect(MX.bus);
    let v=a.volume;nat.set.call(a,1);d.vg.gain.value=v;
-   Object.defineProperty(a,'volume',{configurable:true,get:()=>v,set:x=>{v=xfCl(+x||0);d.vg.gain.cancelScheduledValues(0);d.vg.gain.value=v}});
+   Object.defineProperty(a,'volume',{configurable:true,get:()=>v,set:x=>{v=xfCl(+x||0);const g=d.vg.gain,t=c.currentTime;g.cancelScheduledValues(t);g.setTargetAtTime(v,t,.015)}});   /* rampa corta: asignar .value de golpe cruje al mover el volumen */
    try{a.preservesPitch=true;a.webkitPreservesPitch=true;a.mozPreservesPitch=true}catch(e){}
    return d});
   c.onstatechange=()=>{gl('morph: estado del audio',{estado:c.state});if(c.state!=='running')c.resume().catch(()=>{})};

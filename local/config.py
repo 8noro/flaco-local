@@ -25,6 +25,7 @@ DEFAULTS = {
     "archive_url": "https://flacoarchive.surge.sh/api",   # Archivo FLACo! (índice TXT)
     "replaygain": False,     # emparejar volumen con las etiquetas ReplayGain
     "close_to_tray": True,   # cerrar la ventana la deja sonando en la bandeja
+    "developer_mode": False, # recibir también actualizaciones de desarrollo
     "api": {                 # API local (ver API.md). 7391 la usa FLACo! Desktop
         "enabled": True,
         "port": 7392,

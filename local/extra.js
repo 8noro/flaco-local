@@ -12,6 +12,7 @@ function localPanels(){const s=LC.st;
   ${setRow('Biblioteca',s.scanning?'Escaneando…':'Tus archivos no se copian ni se modifican',`<div><button class="btn" data-la="scan">${ic('refresh','sm')} Reescanear</button> <button class="btn pri" data-la="add">${ic('plus','sm')} Agregar carpeta</button></div>`)}</div>
  ${archivePanel(s,setRow)}
  ${apiPanel(s,sw,setRow)}
+ ${updatePanel(s,sw,setRow)}
  <div class="panel2"><h3>Letras</h3>${setRow('Buscar en LRCLIB','Solo si no hay .lrc ni letra incrustada. Manda artista y título',sw('data-la="lrclib"',s.lrclib,'LRCLIB'))}
   <details class="mi2"${c.enabled?' open':''}><summary>Tu API de letras</summary>
   ${setRow('Usar mi API','Se hace un GET a tu dirección',sw('data-la="apion"',c.enabled,'Usar mi API'))}
@@ -59,6 +60,30 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-ar]'
  catch(x){b.disabled=false;toast(x.msg||'No se pudo bajar')}},true);
 
 const API_UI={tok:'',show:false};
+const UPD_UI={res:null,busy:false};
+async function lcCheckUpdates(fresh,notify){
+ if(UPD_UI.busy)return;UPD_UI.busy=true;
+ if(S.view.kind==='settings')route();
+ try{UPD_UI.res=await api('/_local/api/updates'+(fresh?'?fresh=1':''));
+  if(notify)toast(UPD_UI.res.ok?(UPD_UI.res.update_available?'Hay una actualización disponible':'Estás en la última versión'):'No se pudo comprobar')}
+ catch(e){UPD_UI.res={ok:false,error:e.msg||'Error al comprobar'};if(notify)toast('No se pudo comprobar')}
+ UPD_UI.busy=false;if(S.view.kind==='settings')route()}
+function updatePanel(s,sw,row){
+ const ver=s.developer_mode?`${esc(s.version)} (dev ${esc(s.dev_version)})`:esc(s.version);
+ const u=UPD_UI.res;
+ let msg='Tocá «Buscar» para comprobar';
+ if(UPD_UI.busy)msg='Comprobando…';
+ else if(u){
+  if(!u.ok)msg='No se pudo comprobar: '+esc(u.error||'sin conexión');
+  else if(u.update_available){
+   const nv=u.channel==='dev'?`${u.latest.version} (dev ${u.latest.dev_version})`:u.latest.version;
+   msg=`<b>Hay una versión nueva: ${esc(nv)}</b> · <a href="${esc(u.repo_url)}" target="_blank" rel="noopener">Ver en GitHub</a>`;
+  }else msg='Estás al día ('+(s.developer_mode?'canal dev':'canal usuario')+')';
+ }
+ return `<div class="panel2"><h3>Actualizaciones</h3>
+  ${row('Versión instalada',ver,'')}
+  ${row('Developer Mode','Recibí también actualizaciones de desarrollo, no solo las de usuario',sw('data-la="devmode"',s.developer_mode,'Developer Mode'))}
+  ${row('Estado',msg,`<button class="btn" data-la="checkupd"${UPD_UI.busy?' disabled':''}>${ic('refresh','sm')} Buscar</button>`)}</div>`}
 function apiPanel(s,sw,row){const a=s.api;
  return `<div class="panel2"><h3>Ventana</h3>${row('Seguir en la bandeja al cerrar','La música sigue sonando. Para salir: «Salir» en el ícono, o Ctrl+Q',sw('data-la="tray"',s.close_to_tray,'Seguir en la bandeja'))}${row('Volumen parejo (ReplayGain)','Usa las etiquetas de tus archivos. Vale desde el próximo tema',sw('data-la="rg"',s.replaygain,'Volumen parejo'))}</div>
  <div class="panel2"><h3>API local</h3>${row('Activar la API local','Otras apps de tu PC ven qué suena y lo controlan. Solo en 127.0.0.1 y con token',sw('data-la="apilocal"',a.enabled,'API local'))}
@@ -94,6 +119,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-la]'
  else if(a==='lrclib')await lcSave({lrclib:!s.lrclib});
  else if(a==='rg')await lcSave({replaygain:!s.replaygain});
  else if(a==='tray')await lcSave({close_to_tray:!s.close_to_tray});
+ else if(a==='devmode'){if(await lcSave({developer_mode:!s.developer_mode})&&UPD_UI.res)lcCheckUpdates(false)}
+ else if(a==='checkupd')return lcCheckUpdates(true,true);
  else if(a==='apilocal')await lcSave({api:{enabled:!s.api.enabled}});
  else if(a==='apiport'){if(await lcSave({api:{port:$('#apiport').value}}))toast('Puerto guardado')}
  else if(a==='tokshow'||a==='tokcopy'){API_UI.tok=(await post('/_local/api/apitoken')).token;if(a==='tokshow')API_UI.show=!API_UI.show;else{try{await navigator.clipboard.writeText(API_UI.tok);toast('Token copiado')}catch(x){API_UI.show=true;toast('No pude copiar: seleccionalo a mano')}}}

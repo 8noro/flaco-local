@@ -1,4 +1,5 @@
 """Plugins de FLACo!: cada carpeta dentro de plugins/ (junto a flaco.py) es uno. Ver PLUGINS.md."""
+import hashlib
 import importlib.util
 import json
 import os
@@ -170,6 +171,39 @@ def emit(event, **data):
     if _handlers.get(event):
         threading.Thread(target=run, args=(list(_handlers[event]),), daemon=True).start()
 
+def _complete(folder, z):
+    """True si la carpeta ya tiene todo el paquete."""
+    try:
+        return all((folder / i.filename).stat().st_size == i.file_size for i in z.infolist() if not i.is_dir())
+    except OSError:
+        return False
+
+def _unpack(package, base):
+    """Descomprime en base/<hash del paquete> sin pisar nada: en Windows una DLL cargada
+    no se puede borrar ni reescribir. Las carpetas viejas se borran cuando se pueda."""
+    digest = hashlib.sha1(package.read_bytes()).hexdigest()[:12]
+    with zipfile.ZipFile(package) as z:
+        for n in range(10):
+            out = base / f"{digest}-{n}"
+            if _complete(out, z):
+                break
+            shutil.rmtree(out, ignore_errors=True)
+            if not out.exists():
+                z.extractall(out)
+                break
+        else:
+            raise OSError("no hay dónde descomprimirlo: reiniciá FLACo! Local")
+    for old in base.iterdir():              # incluye lo que dejaba la versión anterior, suelto en base
+        if old != out:
+            if old.is_dir():
+                shutil.rmtree(old, ignore_errors=True)
+            else:
+                try:
+                    old.unlink()
+                except OSError:
+                    pass
+    return out
+
 def _sources(root, data_root, only=None):
     """(id, carpeta) de cada plugin: los .flacpl se descomprimen; las carpetas sirven para desarrollar."""
     for item in sorted(root.iterdir()):
@@ -180,11 +214,8 @@ def _sources(root, data_root, only=None):
         if item.is_dir():
             yield item.name, item
         elif item.suffix.lower() == ".flacpl" and not (root / item.stem).is_dir():
-            out = data_root / item.stem
             try:
-                shutil.rmtree(out, ignore_errors=True)
-                with zipfile.ZipFile(item) as z:
-                    z.extractall(out)
+                out = _unpack(item, data_root / item.stem)
             except (OSError, zipfile.BadZipFile):
                 print(f"plugin {item.name}: no se pudo abrir\n{traceback.format_exc()}")
                 FAILED.append(item.name)
@@ -234,8 +265,9 @@ def uninstall(user, ident, data_root):
         _delete(user / name)
     for old in user.glob(f"_{ident}.*.anterior"):
         _delete(old)
-    for path in (data_root / ident, data_root / "_unpacked" / "user" / ident, data_root / "_unpacked" / "app" / ident):
-        _delete(path)
+    _delete(data_root / ident)
+    for label in ("user", "app"):       # la DLL puede seguir cargada: lo que quede se borra al arrancar
+        shutil.rmtree(data_root / "_unpacked" / label / ident, ignore_errors=True)
     _save(user, _listed(user) | {ident})
 
 def restore(user, ident):
@@ -301,6 +333,10 @@ def load(app, bundled, user, data_root):
     _migrate(user, data_root)
     found = _find(bundled, user, data_root)
     off = removed(user)
+    for label, root in (("app", bundled), ("user", user)):      # restos de desinstalados
+        for old in (data_root / "_unpacked" / label).glob("*"):
+            if not (root / f"{old.name}.flacpl").is_file():
+                shutil.rmtree(old, ignore_errors=True)
     for ident, folder in sorted(found.items()):
         if ident not in off:
             _load_one(app, ident, folder, user, data_root)
