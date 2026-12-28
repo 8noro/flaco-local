@@ -1,4 +1,5 @@
-"""Temas: paquetes "type": "theme". Solo hay uno activo; se cambia sin recargar la página."""
+"""Temas: paquetes "type": "theme". Solo hay uno activo.
+Se cambia sin recargar, salvo que el tema que entra o sale traiga ui.js."""
 import json
 import re
 
@@ -18,7 +19,8 @@ def colors(meta):
 
 
 def base(meta):
-    return "light" if meta.get("base") == "light" else "dark"
+    """"auto" deja el tema claro u oscuro que la persona eligió en Ajustes."""
+    return meta.get("base") if meta.get("base") in ("light", "auto") else "dark"
 
 
 def _rgb(value):
@@ -104,7 +106,9 @@ def state():
     theme = themes()[ident]
     sheet = theme["folder"] / "theme.css"
     mark = f"{plugins._marca(theme['folder'] / 'plugin.json')}-{plugins._marca(sheet)}"
-    return {"active": ident, "base": theme["base"], "v": mark, "css": sheet.is_file(),
+    script = theme["folder"] / "ui.js"
+    js = f"{ident}:{plugins._marca(script)}" if script.is_file() else ""     # si cambia, hay que recargar la página
+    return {"active": ident, "base": theme["base"], "v": mark, "css": sheet.is_file(), "js": js,
             "live": bool(theme["native_name"]), "rev": _native.rev if _native else 0}
 
 
@@ -117,6 +121,8 @@ def tags():
     out = f'<link rel="stylesheet" data-tema="colores" href="{base_url}/colores.css?v={s["v"]}">'
     if s["css"]:
         out += f'<link rel="stylesheet" data-tema="hoja" href="{base_url}/files/theme.css?v={s["v"]}">'
+    if s["js"]:
+        out += f'<script data-tema-js="{s["js"]}" src="{base_url}/files/ui.js?v={s["js"].rsplit(":", 1)[1]}"></script>'
     return out
 
 
@@ -155,7 +161,8 @@ def register(app, data_root):
     def theme_asset(ident, name):
         theme = themes().get(ident)
         allowed = (".css", ".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg", ".woff", ".woff2", ".ttf", ".otf")
-        if not theme or not name.lower().endswith(allowed):
+        script = name == "ui.js" and ident == active()      # el código, solo el del tema puesto
+        if not theme or not (script or name.lower().endswith(allowed)):
             abort(404)
         r = send_from_directory(theme["folder"], name, max_age=0)
         if name.lower().endswith(".svg"):

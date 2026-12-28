@@ -71,7 +71,7 @@ def index():
     """Solo las entradas bien formadas; los archivos siempre salen del mismo repo."""
     out = []
     for p in json.loads(_get("index.json", 1 << 20))["plugins"]:
-        if (ID.fullmatch(str(p.get("id", ""))) and p.get("file") == f"plugins/{p['id']}.flacpl"
+        if (ID.fullmatch(str(p.get("id", ""))) and p.get("file") in [f"plugins/{p['id']}{e}" for e in plugins.PACKAGES]
                 and re.fullmatch(r"[0-9a-f]{64}", str(p.get("sha256", "")))):
             out.append(p)
     return out
@@ -101,10 +101,16 @@ def install(entry, user):
     if plugins.incompatible(meta):
         raise ValueError(plugins.incompatible(meta))
     check_native(meta, data)
+    if meta.get("type") == "theme" and not entry.get("js"):
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            if "ui.js" in z.namelist():          # sin la marca en el índice no se habría avisado
+                raise ValueError("el tema trae código y la tienda no lo declara")
     user.mkdir(parents=True, exist_ok=True)
     tmp = user / f".{ident}.tmp"
     tmp.write_bytes(data)
-    os.replace(tmp, user / f"{ident}.flacpl")
+    ext = plugins.extension(meta)
+    os.replace(tmp, user / (ident + ext))
+    plugins.drop_other(user, ident, ext)
     plugins.restore(user, ident)
 
 def register(app, bundled, user, data_root):
@@ -118,7 +124,7 @@ def register(app, bundled, user, data_root):
                 if (root / ident).is_dir():
                     meta = json.loads((root / ident / "plugin.json").read_text("utf-8-sig"))
                 else:
-                    with zipfile.ZipFile(root / f"{ident}.flacpl") as z:
+                    with zipfile.ZipFile(plugins.package(root, ident)) as z:
                         meta = json.loads(z.read("plugin.json").decode("utf-8-sig"))
             except (OSError, ValueError, KeyError, zipfile.BadZipFile):
                 continue
@@ -131,7 +137,7 @@ def register(app, bundled, user, data_root):
 
     def republicado(p):
         """Mismo número de versión pero otro paquete que el que publica la tienda."""
-        path = user / f"{p['id']}.flacpl"
+        path = plugins.package(user, p["id"])
         if (user / p["id"]).is_dir() or not path.is_file():      # carpetas de desarrollo y los incluidos
             return False
         try:
@@ -155,6 +161,7 @@ def register(app, bundled, user, data_root):
             out.append({**{k: str(p.get(k, "")) for k in ("id", "name", "version", "description")},
                         "state": state, "removable": own, "blocked": plugins.incompatible(p),
                         "type": "theme" if p.get("type") == "theme" else "plugin", "native": bool(p.get("native")),
+                        "js": bool(p.get("js")),
                         "colors": temas.colors(p), "base": temas.base(p),
                         "os": [s for s in p.get("os") or [] if s in plugins.OS_NAMES],
                         "icon": p["icon"] if IMG.fullmatch(str(p.get("icon", ""))) else "",

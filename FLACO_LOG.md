@@ -1,5 +1,14 @@
 # Log FLACo! Local
 
+## 3.75
+- Los temas usan la extensión `.flacth` (mismo zip que `.flacpl`). Los temas `.flacpl` ya instalados siguen andando.
+
+## 3.74
+- Temas: pueden traer `ui.js` (corre solo mientras el tema está puesto). Avisan antes de instalarse y piden recargar al ponerlos o sacarlos.
+- Temas: `"base": "auto"` respeta el tema elegido en Ajustes (claro, oscuro, medianoche, abismo).
+- Tienda: un tema con código necesita `"js": true` en index.json.
+- Textos nuevos traducidos al inglés.
+
 ## 3.73
 - Tienda con dos pestañas: Plugins y Temas (también en lo instalado). Vista previa dibujada con los colores de cada tema.
 - Temas: paquetes "type": "theme" (colors, base, theme.css). Uno activo a la vez, se cambia sin recargar (local/temas.py).

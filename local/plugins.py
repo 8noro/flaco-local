@@ -209,8 +209,23 @@ def _unpack(package, base):
                     pass
     return out
 
+PACKAGES = (".flacth", ".flacpl")     # temas y plugins: el mismo zip (los temas viejos siguen siendo .flacpl)
+
+def package(root, ident):
+    """El paquete de ese id que haya en la carpeta (o dónde estaría un plugin)."""
+    return next((root / (ident + e) for e in PACKAGES if (root / (ident + e)).is_file()), root / f"{ident}.flacpl")
+
+def extension(meta):
+    return ".flacth" if meta.get("type") == "theme" else ".flacpl"
+
+def drop_other(user, ident, keep):
+    """Al instalar, que no queden los dos formatos del mismo id."""
+    for e in PACKAGES:
+        if e != keep:
+            (user / (ident + e)).unlink(missing_ok=True)
+
 def _sources(root, data_root, only=None):
-    """(id, carpeta) de cada plugin: los .flacpl se descomprimen; las carpetas sirven para desarrollar."""
+    """(id, carpeta) de cada plugin o tema: los paquetes se descomprimen; las carpetas sirven para desarrollar."""
     for item in sorted(root.iterdir()):
         if item.name.startswith(("_", ".")):          # con _ adelante = desactivado
             continue
@@ -218,7 +233,9 @@ def _sources(root, data_root, only=None):
             continue
         if item.is_dir():
             yield item.name, item
-        elif item.suffix.lower() == ".flacpl" and not (root / item.stem).is_dir():
+        elif item.suffix.lower() in PACKAGES and not (root / item.stem).is_dir():
+            if item.suffix.lower() == ".flacpl" and (root / f"{item.stem}.flacth").is_file():
+                continue
             try:
                 out = _unpack(item, data_root / item.stem)
             except (OSError, zipfile.BadZipFile):
@@ -269,7 +286,7 @@ def _delete(path):
 
 def uninstall(user, ident, data_root):
     """Borra archivos y datos. Los que trae la app no se pueden borrar de ahí: quedan anotados."""
-    for name in (ident, f"{ident}.flacpl", f"_{ident}", f"_{ident}.flacpl"):
+    for name in [pre + ident + e for pre in ("", "_") for e in ("", *PACKAGES)]:
         _delete(user / name)
     for old in user.glob(f"_{ident}.*.anterior"):
         _delete(old)
@@ -285,8 +302,8 @@ def restore(user, ident):
 def _migrate(user, data_root):
     """Convierte las marcas _ que dejaba la desinstalación vieja."""
     for p in list(user.glob("_*")):
-        if p.is_file() and (p.suffix == ".flacpl" or not p.stat().st_size):
-            uninstall(user, p.name[1:].removesuffix(".flacpl"), data_root)
+        if p.is_file() and (p.suffix in PACKAGES or not p.stat().st_size):
+            uninstall(user, p.name[1:].removesuffix(".flacpl").removesuffix(".flacth"), data_root)
 
 def _find(bundled, user, data_root, only=None):
     found = {}
@@ -380,7 +397,7 @@ def load(app, bundled, user, data_root):
     off = removed(user)
     for label, root in (("app", bundled), ("user", user)):      # restos de desinstalados
         for old in (data_root / "_unpacked" / label).glob("*"):
-            if not (root / f"{old.name}.flacpl").is_file():
+            if not package(root, old.name).is_file():
                 shutil.rmtree(old, ignore_errors=True)
     for ident, folder in sorted(found.items()):
         if ident not in off:

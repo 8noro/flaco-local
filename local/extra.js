@@ -818,7 +818,7 @@ const esTema=p=>p.type==='theme';
 const PL_PV={dark:{bg:'#131018',s1:'#1b1722',s2:'#262030',s3:'#342c40',tx:'#f5f1f9',mu:'#a69cb3',acc:'#8f8bff'},light:{bg:'#ebe8f1',s1:'#ffffff',s2:'#f3f0f8',s3:'#e2dded',tx:'#1b1724',mu:'#6c6479',acc:'#6a63d9'}};
 const plPrevia=p=>{const c={...PL_PV[p.base==='light'?'light':'dark'],...p.colors};
  return `<span class="plt-pv" role="img" aria-label="Vista previa de ${esc(p.name)}" style="${Object.keys(PL_PV.dark).map(k=>`--p${k}:${/^#[0-9a-f]{6}$/i.test(c[k])?c[k]:PL_PV.dark[k]}`).join(';')}"><i></i><span><b></b><u></u><u></u><u></u><s></s><s></s><s></s></span><em></em></span>`};
-const plNat=p=>p.native?' <span class="plt-nat" title="Trae un programa nativo que corre en tu PC">Código nativo</span>':'';
+const plNat=p=>p.native?' <span class="plt-nat" title="Trae un programa nativo que corre en tu PC">Código nativo</span>':esTema(p)&&p.js?' <span class="plt-nat" title="Trae código que corre dentro de FLACo!">Trae código</span>':'';
 const plUsar=p=>!esTema(p)||p.state==='nuevo'||p.blocked||p.aviso?'':PLT.theme===p.id?`<button class="btn" data-tema="">Quitar tema</button>`:`<button class="btn pri" data-tema="${esc(p.id)}">Usar tema</button>`;
 const plOs=l=>l&&l.length?`<span class="plt-os">${l.map(s=>`<i role="img" aria-label="${PL_OS[s]}" title="${PL_OS[s]}" style="--m:url(/_local/os/${s}.svg)"></i>`).join('')}</span>`:'';
 /* bloqueado: botón apagado con el motivo y el icono del sistema que pide */
@@ -841,15 +841,15 @@ function plAviso(){const app=PLT.dirty==='app';$('#plt-aviso')?.remove();
  d.querySelector('[data-ya]').onclick=()=>{d.close();plRecargar()};
  d.querySelector('[data-no]').onclick=()=>d.close();
  d.onclose=()=>d.remove();document.body.append(d);d.showModal()}
-/* un tema normal solo pinta; si además trae un programa, se pregunta antes de instalarlo */
+/* un tema normal solo pinta; si además trae código, se pregunta antes de instalarlo */
 const plPreguntar=nombre=>new Promise(res=>{const d=document.createElement('dialog');d.id='plt-aviso';
- d.innerHTML=`<h2>Este tema trae un programa</h2><p>Además de colores, <b translate="no">${esc(nombre)}</b> ejecuta código en tu PC: puede leer y borrar tus archivos y usar internet.</p><div class="plt-pie"><button class="btn pri" data-si>Instalar igual</button><button class="btn" data-no>Cancelar</button></div>`;
+ d.innerHTML=`<h2>Este tema trae código</h2><p>Además de cambiar el aspecto, <b translate="no">${esc(nombre)}</b> ejecuta código en tu PC: puede leer y borrar tus archivos y usar internet.</p><div class="plt-pie"><button class="btn pri" data-si>Instalar igual</button><button class="btn" data-no>Cancelar</button></div>`;
  d.querySelector('[data-si]').onclick=()=>d.close('si');d.querySelector('[data-no]').onclick=()=>d.close();
  d.onclose=()=>{res(d.returnValue==='si');d.remove()};document.body.append(d);d.showModal()});
 /* desinstalar es de un clic y borra también los datos */
 function plAcciones(box,despues){box.querySelectorAll('[data-st]').forEach(b=>b.onclick=async()=>{const rm=b.dataset.ac==='remove',id=b.dataset.st;
  const p=[...(PLT.todos||[]),...PLT.list].find(x=>x.id===id)||{},cosa=esTema(p)?'Tema':'Plugin';
- if(!rm&&esTema(p)&&p.native&&!await plPreguntar(p.name))return;
+ if(!rm&&esTema(p)&&(p.native||p.js)&&!await plPreguntar(p.name))return;
  const antes=b.textContent;b.disabled=true;b.textContent=rm?'Borrando…':'Instalando…';
  const r=await fetch('/_local/api/store',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,remove:rm})}).catch(()=>null);
  if(!r||!r.ok){const j=r?await r.json().catch(()=>({})):{};toast(j.error||'No se pudo');b.disabled=false;b.textContent=antes;return despues()}
@@ -862,17 +862,25 @@ function plAcciones(box,despues){box.querySelectorAll('[data-st]').forEach(b=>b.
   if(!r||!r.ok){const j=r?await r.json().catch(()=>({})):{};toast(j.error||'No se pudo cambiar el tema');b.disabled=false;return}
   plPonerTema(await r.json());toast(b.dataset.tema?'Tema aplicado':'Volviste al tema de FLACo!');despues()})}
 /* Tema activo: dos hojas de estilo al final de la página y la clase clara u oscura de la app */
-let plTemaActual={active:null},plReloj=0;
-function plClase(){if(!plTemaActual.active)return;const c=document.body.classList,claro=plTemaActual.base==='light';
+let plTemaActual={active:null},plReloj=0,plJsAvisado=null;
+function plClase(){if(!plTemaActual.active)return;if(plTemaActual.base==='auto')return;
+ const c=document.body.classList,claro=plTemaActual.base==='light';
  if(c.contains('th-light')!==claro)c.toggle('th-light',claro);
  for(const x of ['th-midnight','th-abyss'])if(c.contains(x))c.remove(x)}
-function plPonerTema(s){const antes=plTemaActual;plTemaActual=s;PLT.theme=s.active;
+function plPonerTema(s){PLT.theme=s.active;
+ /* un ui.js no se puede sacar ni poner en caliente: la página queda como está hasta recargar */
+ const js=s.js||'';
+ if(js!==(document.querySelector('script[data-tema-js]')?.dataset.temaJs||'')){
+  if(plJsAvisado!==js){plJsAvisado=js;if(PLT.dirty!=='app')PLT.dirty='page';const b=$('#plt-recargar');if(b)b.hidden=false;plAviso()}
+  return}
+ plJsAvisado=null;
+ const antes=plTemaActual;plTemaActual=s;
  const hoja=(n,url)=>{let l=document.querySelector(`link[data-tema="${n}"]`);if(!url){l?.remove();return}
   if(!l){l=document.createElement('link');l.rel='stylesheet';l.dataset.tema=n;document.body.append(l)}
   if(l.getAttribute('href')!==url)l.setAttribute('href',url)};
  const u=s.active&&`/_themes/${s.active}`;
  hoja('colores',u&&`${u}/colores.css?v=${s.v}${s.rev?'-'+s.rev:''}`);hoja('hoja',u&&s.css&&`${u}/files/theme.css?v=${s.v}`);
- if(s.active)plClase();else if(antes.active&&typeof applyCfg==='function')applyCfg();
+ if(s.active&&s.base!=='auto')plClase();else if(antes.active&&typeof applyCfg==='function')applyCfg();
  clearInterval(plReloj);if(s.live)plReloj=setInterval(plTema,3000)}
 async function plTema(){const s=await plJson('/_themes');if(s&&'active' in s)plPonerTema(s)}
 new MutationObserver(plClase).observe(document.body,{attributes:true,attributeFilter:['class']});
@@ -919,7 +927,7 @@ async function plRefrescar(e){const b=e.currentTarget;b.disabled=true;b.textCont
 const plCss=()=>{if(!$('#plt-css'))document.head.insertAdjacentHTML('beforeend',`<style id="plt-css">${PLT_CSS}</style>`)};
 const PL_ORD={'':'Orden: destacados',nuevo:'Orden: recientes',az:'Orden: A a Z'};
 function vTienda(){const det=location.hash.split('/')[3];
- setView(`<div class="plt w ${det?'':'plt-ancho'}">${det?'':`<div class="plt-top"><div><h1>Tienda</h1><p>${PLT.tipo==='theme'?'Un tema cambia cómo se ve FLACo!. Los que traen código nativo lo avisan antes.':'Los plugins pueden leer y borrar tus archivos: instalá solo lo que confíes.'}</p></div></div>${plTabs()}`}
+ setView(`<div class="plt w ${det?'':'plt-ancho'}">${det?'':`<div class="plt-top"><div><h1>Tienda</h1><p>${PLT.tipo==='theme'?'Un tema cambia cómo se ve FLACo!. Los que traen código lo avisan antes.':'Los plugins pueden leer y borrar tus archivos: instalá solo lo que confíes.'}</p></div></div>${plTabs()}`}
  <div class="plt-bar"><button class="btn" data-go="${det?'#/plugins/tienda':'#/plugins'}">${det?'Volver a la tienda':PLT.tipo==='theme'?'Mis temas':'Mis plugins'}</button>${det?'':[['todos','Ver todos'],['mios','Instalados'],['nuevos','Con actualización']].map(([k,t])=>`<button class="btn ${PLT.f===k?'on':''}" data-pf="${k}">${t}</button>`).join('')}
  ${det?'':`<button class="btn" id="plt-orden">${PL_ORD[PLT.orden||'']}</button><button class="btn ${PLT.so?'on':''}" id="plt-so" aria-pressed="${!!PLT.so}">Solo compatibles</button>`}
  <button class="btn" id="plt-refrescar">Actualizar tienda</button>

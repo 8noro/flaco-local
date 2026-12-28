@@ -110,7 +110,7 @@ Add `"settings"` to `plugin.json` and a "Configure" button shows up:
 
 ## Themes
 
-A theme is a package with `"type": "theme"`. It runs no Python or JavaScript: only colors, CSS and assets.
+A theme is a `.flacth` file (the same zip as a `.flacpl`) with `"type": "theme"`: colors, CSS, assets and, optionally, a `ui.js`. It runs no Python.
 
 ```json
 {"api": 1, "type": "theme", "name": "Marea", "version": "1.0", "min_app": "3.73", "base": "dark",
@@ -119,9 +119,10 @@ A theme is a package with `"type": "theme"`. It runs no Python or JavaScript: on
 ```
 
 - Colors are `#rrggbb`: `bg` background, `s1` to `s3` surfaces, `tx` text, `mu` secondary text, `acc` accent (leave it out to keep the cover color), `like`.
-- `base` is `dark` or `light`. The store preview is drawn from these colors.
+- `base` is `dark`, `light` or `auto` (keeps the theme the person picked in Settings). The store preview is drawn from the colors.
 - Optional `theme.css` (next to `plugin.json`) for anything else; `url(...)` works with files in the package.
-- One theme is active at a time and it changes without reloading.
+- Optional `ui.js` for new elements and behavior. It runs only while the theme is active, with the same access as a plugin's `ui.js`: the person is warned before installing, switching to or from the theme asks to reload, and its store entry needs `"js": true`.
+- One theme is active at a time. Themes without `ui.js` change without reloading.
 
 ## Native code (Rust)
 

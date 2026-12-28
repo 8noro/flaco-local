@@ -1,4 +1,4 @@
-"""Doble clic en un .flacpl: pregunta, instala y avisa a la app si está abierta."""
+"""Doble clic en un .flacpl o .flacth: pregunta, instala y avisa a la app si está abierta."""
 import json
 import re
 import shutil
@@ -48,7 +48,11 @@ def run(path):
             with zipfile.ZipFile(path) as z:
                 if nativo.binary(meta["native"]) not in z.namelist():
                     raise ValueError(f"no trae versión nativa para {nativo.PLATFORM}")
-        warning = ("Es un tema: solo cambia cómo se ve." if theme and not meta.get("native") else
+        with zipfile.ZipFile(path) as z:
+            script = "ui.js" in z.namelist()
+        warning = ("Es un tema: solo cambia cómo se ve." if theme and not meta.get("native") and not script else
+                   "Trae código que corre dentro de FLACo!: puede hacer lo mismo que un plugin. "
+                   "Instalalo solo si confiás en quien te lo pasó." if theme and not meta.get("native") else
                    "Trae un programa que corre en tu PC: puede leer y borrar tus archivos y usar internet. "
                    "Instalalo solo si confiás en quien te lo pasó.")
         if not ask(f"¿Querés instalar «{name}»?",
@@ -59,9 +63,11 @@ def run(path):
         user.mkdir(parents=True, exist_ok=True)
         if (user / ident).is_dir():
             raise ValueError("ya tenés una carpeta con ese nombre: sacala primero")
-        target = user / f"{ident}.flacpl"
+        ext = plugins.extension(meta)
+        target = user / (ident + ext)
         if path != target:
             shutil.copyfile(path, target)
+        plugins.drop_other(user, ident, ext)
         plugins.restore(user, ident)
         running = single.send(f"plugin:{ident}"[:60])
         ask("Tema instalado" if theme else "Plugin instalado", f"«{name}» quedó instalado. " +
@@ -73,12 +79,12 @@ def run(path):
 
 
 def associate(script):
-    """Hace que los .flacpl se abran con FLACo!."""
+    """Hace que los .flacpl y .flacth se abran con FLACo!."""
     try:
         if WIN:
             import winreg
             exe = Path(sys.executable).with_name("pythonw.exe")
-            for key, value in ((r".flacpl", "FLACoLocal.plugin"),
+            for key, value in ((r".flacpl", "FLACoLocal.plugin"), (r".flacth", "FLACoLocal.plugin"),
                                (r"FLACoLocal.plugin\shell\open\command", f'"{exe}" -X utf8 "{script}" "%1"')):
                 winreg.SetValue(winreg.HKEY_CURRENT_USER, "Software\\Classes\\" + key, winreg.REG_SZ, value)
             return
@@ -89,10 +95,10 @@ def associate(script):
             data / "mime/packages/flaco-plugin.xml":
                 '<?xml version="1.0" encoding="UTF-8"?>\n'
                 '<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">\n'
-                '<mime-type type="application/x-flaco-plugin"><comment>Plugin de FLACo!</comment>\n'
-                '<glob pattern="*.flacpl" weight="80"/></mime-type></mime-info>\n',
+                '<mime-type type="application/x-flaco-plugin"><comment>Plugin o tema de FLACo!</comment>\n'
+                '<glob pattern="*.flacpl" weight="80"/><glob pattern="*.flacth" weight="80"/></mime-type></mime-info>\n',
             data / "applications/flaco-local-plugin.desktop":
-                "[Desktop Entry]\nType=Application\nName=FLACo! Local (instalar plugin)\nNoDisplay=true\n"
+                "[Desktop Entry]\nType=Application\nName=FLACo! Local (instalar plugin o tema)\nNoDisplay=true\n"
                 f'Exec=/usr/bin/python3 "{script}" %f\nIcon={Path(script).parent / "local/icon.svg"}\n'
                 "MimeType=application/x-flaco-plugin;\nTerminal=false\n"}
         changed = False
@@ -109,4 +115,4 @@ def associate(script):
                 if shutil.which(cmd[0]):
                     subprocess.run(cmd, capture_output=True, timeout=30)
     except Exception as e:
-        print(f"No pude asociar los .flacpl ({e})")
+        print(f"No pude asociar los paquetes ({e})")

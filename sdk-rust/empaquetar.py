@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compila un ejemplo (o tu plugin) y arma el .flacpl.
+"""Compila un ejemplo (o tu plugin) y arma el .flacpl (o .flacth si es un tema).
 
     python3 empaquetar.py ejemplo-escuchas
     python3 empaquetar.py ejemplo-escuchas --bin windows-x86_64=ruta/escuchas.exe
@@ -39,7 +39,8 @@ def main(args):
         bins[PLATFORM] = Path(out) / "release" / Path(binary(name)).name
     meta["platforms"] = sorted(bins)
     meta["os"] = sorted({p.split("-")[0] for p in bins})
-    package = ROOT / "dist" / f"{name}.flacpl"
+    ext = "flacth" if meta.get("type") == "theme" else "flacpl"
+    package = ROOT / "dist" / f"{name}.{ext}"
     package.parent.mkdir(exist_ok=True)
     with zipfile.ZipFile(package, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("plugin.json", json.dumps(meta, ensure_ascii=False, indent=1))

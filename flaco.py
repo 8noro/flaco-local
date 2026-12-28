@@ -323,7 +323,7 @@ def main():
         config.ensure_dirs()
         servidor.import_data(args.importar)
     from local import instalar_plugin
-    paquetes = [c for c in args.carpetas if c.lower().endswith(".flacpl")]
+    paquetes = [c for c in args.carpetas if c.lower().endswith((".flacpl", ".flacth"))]
     args.carpetas = [c for c in args.carpetas if c not in paquetes]
     instalar_plugin.associate(Path(__file__).resolve())
     if paquetes:
