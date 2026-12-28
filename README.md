@@ -7,7 +7,7 @@
     <img src="https://img.shields.io/badge/Windows-experimental-0078D4?style=for-the-badge" alt="Windows experimental">
     <img src="https://img.shields.io/badge/macOS-cOMING SOON-555?style=for-the-badge" alt="macOS unsupported">
     <img src="https://img.shields.io/badge/Python-3.12+-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.12+">
-    <img src="https://img.shields.io/badge/Version-1.1-8b5cf6?style=for-the-badge" alt="Version 1.1">
+    <img src="https://img.shields.io/badge/Version-1.2-8b5cf6?style=for-the-badge" alt="Version 1.2">
     <a href="./LICENSE"><img src="https://img.shields.io/badge/License-OCL%201.1-47848f?style=for-the-badge" alt="OCL 1.1 License"></a>
   </p>
 </div>
