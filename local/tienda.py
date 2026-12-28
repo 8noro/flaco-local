@@ -145,12 +145,12 @@ def register(app, bundled, user, data_root):
                      "actualizar" if nueva > puesta or (nueva == puesta and republicado(p)) else "instalado")
             out.append({**{k: str(p.get(k, "")) for k in ("id", "name", "version", "description")},
                         "state": state, "removable": own, "blocked": plugins.incompatible(p),
-                        "os": [s for s in p.get("os", []) if s in plugins.OS_NAMES],
+                        "os": [s for s in p.get("os") or [] if s in plugins.OS_NAMES],
                         "icon": p["icon"] if IMG.fullmatch(str(p.get("icon", ""))) else "",
                         **{k: str(p.get(k, "")) for k in EXTRA},
                         "authors": _pares(p.get("authors"), "name"),
                         "links": [l for l in _pares(p.get("links"), "label") if l["url"]],
-                        "images": [n for n in p.get("images", []) if IMG.fullmatch(str(n))][:12]})
+                        "images": [n for n in p.get("images") or [] if IMG.fullmatch(str(n))][:12]})
         return jsonify({"plugins": out})
 
     @app.get("/_local/api/store/media/<ident>/<name>")

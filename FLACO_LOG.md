@@ -1,5 +1,11 @@
 # Log FLACo! Local
 
+## 3.72
+- El aviso se va con animación. Página de autor: botón con el logo de GitHub y foto de perfil.
+- Aviso «Reanudar» como ficha según el brand kit: carátula, «Estabas escuchando», tema, artista y minuto; ya se ve bien en el tema claro.
+- Tienda: página por autor, «Más de este autor», orden y filtro de compatibles.
+- Tienda: una entrada con "os" o "images" en null ya no rompe toda la lista.
+
 ## 3.69
 - Sin pausa entre temas: el reloj del cruce ya no dispara sobre temas del motor de audio (cortaba el final y tiraba el empalme).
 - FLAC y WAV van por el motor cuando el crossfade está apagado. Las pistas consecutivas se precargan siempre.

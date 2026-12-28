@@ -759,7 +759,7 @@ const PLT_CSS=`.plt [hidden]{display:none}.plt{box-sizing:border-box;max-width:1
 .plt .btn{transition:transform .25s cubic-bezier(.34,1.56,.64,1),filter .2s}.plt .btn:hover{transform:translateY(-2px);filter:brightness(1.12)}.plt .btn:active{transform:scale(.94)}
 .plt-bar{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0;align-items:center}.plt-bar .btn.on{background:var(--tx);color:var(--bg)}
 .plt-bar input{margin-left:auto;padding:10px 18px;border-radius:99px;border:1px solid rgba(var(--fg),.18);background:rgba(var(--fg),.05);color:inherit;font:inherit}
-.plt-ico{position:relative;flex:none;display:grid;place-items:center;width:var(--z,56px);height:var(--z,56px);border-radius:24%;overflow:hidden;background:var(--color);color:#14101c;font-weight:800;font-size:calc(var(--z,56px)*.45)}.plt-ico img{position:absolute;inset:0;width:100%;height:100%}.plt-ico:has(img){background:none;color:transparent}
+.plt-ico{position:relative;flex:none;display:grid;place-items:center;width:var(--z,56px);height:var(--z,56px);border-radius:24%;overflow:hidden;background:var(--color);color:#14101c;font-weight:800;font-size:calc(var(--z,56px)*.45)}.plt-ico img{position:absolute;inset:0;width:100%;height:100%}.plt-ico:has(img){background:none;color:transparent}.plt-ico.plt-cara{border-radius:50%}.plt-cara img{object-fit:cover}
 .plt-list{display:flex;flex-direction:column;gap:10px;margin-top:22px}
 .plt-row{display:flex;align-items:center;flex-wrap:wrap;gap:16px;padding:14px 16px;border-radius:16px;background:rgba(var(--fg),.06);transition:background .2s,opacity .3s,transform .3s}.plt-row:hover{background:rgba(var(--fg),.1)}.plt-row.fuera{opacity:0;transform:translateX(40px)}
 .plt-row>div{flex:1 1 200px}.plt-row b{display:block;font-size:16px}.plt-row small,.plt-card small{color:var(--mu)}
@@ -767,6 +767,7 @@ const PLT_CSS=`.plt [hidden]{display:none}.plt{box-sizing:border-box;max-width:1
 .plt-card{display:flex;flex-direction:column;gap:14px;padding:18px;border-radius:20px;background:rgba(var(--fg),.06);transition:transform .3s cubic-bezier(.34,1.56,.64,1),background .2s,box-shadow .3s}
 .plt-card:hover{transform:translateY(-6px);background:rgba(var(--fg),.1);box-shadow:0 20px 44px #0006}.plt-card:hover .plt-ico{transform:rotate(-6deg) scale(1.08)}.plt-card .plt-ico{transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
 .plt-card>a{display:flex;gap:14px;align-items:center;color:inherit;text-decoration:none}.plt-card>a b{display:block;font-size:17px;line-height:1.2}.plt-card p{margin:0;flex:1;color:var(--mu);line-height:1.5}
+.plt .plt-gh{width:40px;padding:0}.plt-gh svg{fill:currentColor}.plt-by{margin-top:-6px}.plt-by a{color:var(--tx);text-underline-offset:2px}
 .plt-pie{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.plt-pie small{margin-right:auto}
 .plt-det{display:flex;gap:24px;flex-wrap:wrap;align-items:center;margin-bottom:28px}.plt-det>div{flex:1 1 280px}.plt-det h1{margin:0 0 6px;font-size:clamp(32px,4.6vw,56px);font-weight:800;line-height:1.05;letter-spacing:-.035em}.plt-det p{margin:0 0 5px;color:var(--mu)}.plt-det a,.plt-txt a{color:var(--tx)}.plt-det .plt-pie{margin-top:14px}
 .plt-gal{max-width:880px}.plt-gal>img{width:100%;aspect-ratio:16/9;object-fit:contain;background:#0b0a0e;border-radius:14px}
@@ -828,36 +829,53 @@ function plAcciones(box,despues){box.querySelectorAll('[data-st]').forEach(b=>b.
 function plDetalle(box){const id=location.hash.split('/')[3],p=PLT.list.find(x=>x.id===id);if(!p){box.textContent='No encontré ese plugin';return}
  const propio=location.hash.split('/')[2]==='info';
  const ext=(url,texto,cls='')=>/^https:\/\//.test(url)?`<a ${cls}href="${esc(url)}" target="_blank" rel="noopener">${esc(texto)}</a>`:esc(texto);
- const autores=p.authors?.length?p.authors:p.author?[{name:p.author,url:p.author_url}]:[];
- const autor=autores.map(a=>ext(a.url,a.name)).join(', ').replace(/, (?!.*, )/,' y ');
  const links=(p.links||[]).map(l=>ext(l.url,l.label,'class="btn" ')).join('');
  const fechas=[plFecha(p.created)&&'Publicado el '+plFecha(p.created),p.updated!==p.created&&plFecha(p.updated)&&'actualizado el '+plFecha(p.updated)].filter(Boolean).join(', ');
- box.innerHTML=`<div class="plt-det">${plIco(p,128)}<div><h1>${esc(p.name)}</h1>${autor?`<p>de ${autor}</p>`:''}<div class="plt-txt plt-desc">${plMd(p.description,p.id)}</div>${p.version?`<p>Versión ${esc(p.version)}${p.min_app?`, necesita FLACo! Local ${esc(p.min_app)} o más nueva`:''}</p>`:''}${fechas?`<p>${fechas}</p>`:''}${p.os.length?`<p>Funciona en ${plOs(p.os)} ${p.os.map(s=>PL_OS[s]).join(', ')}</p>`:''}<div class="plt-pie">${plBtns(p)}</div>${links?`<div class="plt-links">${links}</div>`:''}</div></div>
+ const otros=[...new Set(plAutores(p).flatMap(a=>plDe(PLT.todos||[],a.name)))].filter(x=>x.id!==p.id).slice(0,6);
+ box.innerHTML=`<div class="plt-det">${plIco(p,128)}<div><h1>${esc(p.name)}</h1>${plAutores(p).length?`<p>de ${plLinkAut(p)}</p>`:''}<div class="plt-txt plt-desc">${plMd(p.description,p.id)}</div>${p.version?`<p>Versión ${esc(p.version)}${p.min_app?`, necesita FLACo! Local ${esc(p.min_app)} o más nueva`:''}</p>`:''}${fechas?`<p>${fechas}</p>`:''}${p.os.length?`<p>Funciona en ${plOs(p.os)} ${p.os.map(s=>PL_OS[s]).join(', ')}</p>`:''}<div class="plt-pie">${plBtns(p)}</div>${links?`<div class="plt-links">${links}</div>`:''}</div></div>
  ${p.images.length?`<div class="plt-gal"><img id="plt-big" src="${plMedia(p.id,p.images[0])}" alt="Captura de ${esc(p.name)}">${p.images.length>1?`<div class="plt-th">${p.images.map((n,i)=>`<button class="${i?'':'on'}" data-img="${plMedia(p.id,n)}" aria-label="Captura ${i+1}"><img src="${plMedia(p.id,n)}" alt="" loading="lazy"></button>`).join('')}</div>`:''}</div>`:''}
- <div class="plt-txt">${plMd(p.about,p.id)}</div>`;
+ <div class="plt-txt">${plMd(p.about,p.id)}</div>${otros.length?`<h2>Más de ${plAutores(p).length>1?'estos autores':'este autor'}</h2><div class="plt-grid">${otros.map(plTarj).join('')}</div>`:''}`;
  box.querySelectorAll('[data-img]').forEach(b=>b.onclick=()=>{$('#plt-big').src=b.dataset.img;box.querySelectorAll('[data-img]').forEach(x=>x.classList.toggle('on',x===b))});
  plAcciones(box,propio?()=>{PLT.list.some(x=>x.id===id)&&$('#plt-grid')&&vInfoVolver(id)}:plTienda)}
-const plTarj=p=>`<article class="plt-card"><a href="#/plugins/tienda/${esc(p.id)}">${plIco(p,60)}<span><b>${esc(p.name)}</b>${p.author?`<small>de ${esc(p.author)}</small>`:''}</span></a><p>${plMdi(p.description,p.id)}</p><div class="plt-pie"><small>Versión ${esc(p.version)} ${plOs(p.os)}</small>${plBtns(p)}</div></article>`;
-function plPintar(){const box=$('#plt-grid');if(!box)return;if(location.hash.split('/')[3])return plDetalle(box);const q=PLT.q.toLowerCase();
- const l=PLT.list.filter(p=>(PLT.f==='todos'||(PLT.f==='mios'?p.state!=='nuevo':p.state==='actualizar'))&&(p.name+' '+p.description+' '+p.author).toLowerCase().includes(q));
+const plAutores=p=>p.authors?.length?p.authors:p.author?[{name:p.author,url:p.author_url}]:[];
+const plLinkAut=p=>plAutores(p).map(a=>`<a href="#/plugins/autor/${encodeURIComponent(a.name)}" translate="no">${esc(a.name)}</a>`).join(', ').replace(/, (?!.*, )/,' y ');
+const plDe=(l,n)=>l.filter(p=>plAutores(p).some(a=>a.name.toLowerCase()===n.toLowerCase()));
+const plNombreAut=()=>{try{return decodeURIComponent(location.hash.split('/')[3]||'')}catch(e){return ''}};
+function plAutor(box){const n=plNombreAut(),l=plDe(PLT.list,n);
+ if(!l.length){box.textContent='No encontré plugins de ese autor';return}
+ const a=l.flatMap(plAutores).filter(x=>x.name.toLowerCase()===n.toLowerCase()),nom=a[0].name,urls=a.map(x=>x.url).filter(u=>/^https:\/\//.test(u)),url=urls.find(u=>/^https:\/\/(www\.)?github\.com\//i.test(u))||urls[0];
+ /* con GitHub, la foto de perfil; si no carga queda la inicial */
+ const user=/^https:\/\/(?:www\.)?github\.com\/([a-z\d-]+)\/?$/i.exec(url||'')?.[1];
+ box.innerHTML=`<div class="plt-det"><span class="plt-ico plt-cara" style="--color:${plTono(nom)};--z:96px">${esc(nom[0]||'?')}${user?`<img alt="" referrerpolicy="no-referrer" src="https://github.com/${user}.png?size=192" onerror="this.remove()">`:''}</span><div><h1 translate="no">${esc(nom)}</h1><p>${l.length} ${l.length===1?'plugin':'plugins'} en la tienda</p>${url?`<div class="plt-links">${/^https:\/\/(www\.)?github\.com\//i.test(url)?`<a class="btn plt-gh" href="${esc(url)}" target="_blank" rel="noopener" aria-label="GitHub" title="GitHub">${PL_GH}</a>`:`<a class="btn" href="${esc(url)}" target="_blank" rel="noopener">Sitio del autor</a>`}</div>`:''}</div></div><div class="plt-grid">${l.map(plTarj).join('')}</div>`;
+ plAcciones(box,plTienda)}
+/* logo oficial (Invertocat); toma el color del texto */
+const PL_GH='<svg viewBox="0 0 98 96" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M41.4395 69.3848C28.8066 67.8535 19.9062 58.7617 19.9062 46.9902C19.9062 42.2051 21.6289 37.0371 24.5 33.5918C23.2559 30.4336 23.4473 23.7344 24.8828 20.959C28.7109 20.4805 33.8789 22.4902 36.9414 25.2656C40.5781 24.1172 44.4062 23.543 49.0957 23.543C53.7852 23.543 57.6133 24.1172 61.0586 25.1699C64.0254 22.4902 69.2891 20.4805 73.1172 20.959C74.457 23.543 74.6484 30.2422 73.4043 33.4961C76.4668 37.1328 78.0937 42.0137 78.0937 46.9902C78.0937 58.7617 69.1934 67.6621 56.3691 69.2891C59.623 71.3945 61.8242 75.9883 61.8242 81.252L61.8242 91.2051C61.8242 94.0762 64.2168 95.7031 67.0879 94.5547C84.4102 87.9512 98 70.6289 98 49.1914C98 22.1074 75.9883 6.69539e-07 48.9043 4.309e-07C21.8203 1.92261e-07 -1.9479e-07 22.1074 -4.3343e-07 49.1914C-6.20631e-07 70.4375 13.4941 88.0469 31.6777 94.6504C34.2617 95.6074 36.75 93.8848 36.75 91.3008L36.75 83.6445C35.4102 84.2188 33.6875 84.6016 32.1562 84.6016C25.8398 84.6016 22.1074 81.1563 19.4277 74.7441C18.375 72.1602 17.2266 70.6289 15.0254 70.3418C13.877 70.2461 13.4941 69.7676 13.4941 69.1934C13.4941 68.0449 15.4082 67.1836 17.3223 67.1836C20.0977 67.1836 22.4902 68.9063 24.9785 72.4473C26.8926 75.2227 28.9023 76.4668 31.2949 76.4668C33.6875 76.4668 35.2187 75.6055 37.4199 73.4043C39.0469 71.7773 40.291 70.3418 41.4395 69.3848Z"/></svg>';
+const plTarj=p=>`<article class="plt-card"><a href="#/plugins/tienda/${esc(p.id)}">${plIco(p,60)}<span><b>${esc(p.name)}</b></span></a>${plAutores(p).length?`<small class="plt-by">de ${plLinkAut(p)}</small>`:''}<p>${plMdi(p.description,p.id)}</p><div class="plt-pie"><small>Versión ${esc(p.version)} ${plOs(p.os)}</small>${plBtns(p)}</div></article>`;
+function plPintar(){const box=$('#plt-grid');if(!box)return;const[,,sec,det]=location.hash.split('/');if(sec==='autor')return plAutor(box);if(det)return plDetalle(box);const q=PLT.q.toLowerCase();
+ const l=PLT.list.filter(p=>(PLT.f==='todos'||(PLT.f==='mios'?p.state!=='nuevo':p.state==='actualizar'))&&(!PLT.so||!p.blocked)&&(p.name+' '+p.description+' '+plAutores(p).map(a=>a.name).join(' ')).toLowerCase().includes(q));
+ l.sort((a,b)=>PLT.orden==='az'?a.name.localeCompare(b.name,'es'):PLT.orden==='nuevo'?String(b.updated||b.created||'').localeCompare(String(a.updated||a.created||'')):0);
  box.innerHTML=l.map(plTarj).join('')||'<p>No hay plugins para mostrar acá.</p>';
  plAcciones(box,plTienda)}
 async function plTienda(){let d;try{d=await(await fetch('/_local/api/store'+(PLT.v?'?v='+PLT.v:''),{cache:'no-store'})).json()}catch(e){d={error:'No pude leer la tienda'}}
  const box=$('#plt-grid');if(!box)return false;if(d.error){box.textContent=d.error;return false}
- PLT.list=d.plugins;plPintar();return true}
+ PLT.list=PLT.todos=d.plugins;plPintar();return true}
 async function plRefrescar(e){const b=e.currentTarget;b.disabled=true;b.textContent='Actualizando…';
  PLT.v=String(Date.now());try{localStorage.setItem('plt-v',PLT.v)}catch(x){}
  if(await plTienda())toast('Tienda actualizada');
  b.disabled=false;b.textContent='Actualizar tienda'}
 const plCss=()=>{if(!$('#plt-css'))document.head.insertAdjacentHTML('beforeend',`<style id="plt-css">${PLT_CSS}</style>`)};
+const PL_ORD={'':'Orden: destacados',nuevo:'Orden: recientes',az:'Orden: A a Z'};
 function vTienda(){const det=location.hash.split('/')[3];
  setView(`<div class="plt w ${det?'':'plt-ancho'}">${det?'':'<div class="plt-top"><div><h1>Tienda</h1><p>Los plugins pueden leer y borrar tus archivos: instalá solo lo que confíes.</p></div></div>'}
  <div class="plt-bar"><button class="btn" data-go="${det?'#/plugins/tienda':'#/plugins'}">${det?'Volver a la tienda':'Mis plugins'}</button>${det?'':[['todos','Ver todos'],['mios','Instalados'],['nuevos','Con actualización']].map(([k,t])=>`<button class="btn ${PLT.f===k?'on':''}" data-pf="${k}">${t}</button>`).join('')}
+ ${det?'':`<button class="btn" id="plt-orden">${PL_ORD[PLT.orden||'']}</button><button class="btn ${PLT.so?'on':''}" id="plt-so" aria-pressed="${!!PLT.so}">Solo compatibles</button>`}
  <button class="btn" id="plt-refrescar">Actualizar tienda</button>
  <button class="btn pri" id="plt-recargar" ${PLT.dirty?'':'hidden'}>Recargar FLACo!</button>${det?'':`<input id="plt-q" type="search" placeholder="Buscar plugins" value="${esc(PLT.q)}">`}</div>
  <div id="plt-grid" class="plt-in ${det?'':'plt-grid'}">Cargando…</div></div>`);
  $$('[data-pf]').forEach(b=>b.onclick=()=>{PLT.f=b.dataset.pf;$$('[data-pf]').forEach(x=>x.classList.toggle('on',x===b));plPintar()});
- if(!det)$('#plt-q').oninput=e=>{PLT.q=e.target.value;plPintar()};
+ if(!det){$('#plt-q').oninput=e=>{PLT.q=e.target.value;plPintar()};
+  $('#plt-orden').onclick=e=>{const k=Object.keys(PL_ORD);PLT.orden=k[(k.indexOf(PLT.orden||'')+1)%k.length];e.currentTarget.textContent=PL_ORD[PLT.orden];plPintar()};
+  $('#plt-so').onclick=e=>{PLT.so=!PLT.so;e.currentTarget.classList.toggle('on',PLT.so);e.currentTarget.setAttribute('aria-pressed',PLT.so);plPintar()}}
  $('#plt-refrescar').onclick=plRefrescar;$('#plt-recargar').onclick=plRecargar;plTienda()}
 const plJson=async u=>{try{return await(await fetch(u)).json()}catch(e){return null}};
 /* los tres tipos de instalado (cargados, bloqueados y fallidos) en una sola lista */
@@ -873,13 +891,13 @@ async function vInfo(){const hash=location.hash,id=hash.split('/')[3];
  if(location.hash!==hash)return;
  let p=t?.plugins?.find(x=>x.id===id);const l=d&&plLocales(d).find(x=>x.id===id);
  if(!p&&l)p={...l,version:String(l.version||''),description:l.aviso||l.description||'',author:l.author||'',state:'instalado',removable:true,os:[],images:[],links:[],about:''};
- PLT.list=p?[p]:[];plPintar()}
+ PLT.todos=t?.plugins||[];PLT.list=p?[p]:[];plPintar()}
 async function vPlugins(){rail('#/plugins');accentFrom('');S.view={kind:'plugins',tracks:[]};plCss();
- if(location.hash.startsWith('#/plugins/tienda'))return vTienda();
+ if(/^#\/plugins\/(tienda|autor)(\/|$)/.test(location.hash))return vTienda();
  if(location.hash.startsWith('#/plugins/info/'))return vInfo();
  const d=await plJson('/_plugins/status');
  if(S.view.kind!=='plugins'||location.hash!=='#/plugins'&&location.hash.startsWith('#/plugins/'))return;
- const fila=p=>`<article class="plt-card" data-id="${esc(p.id)}"><a href="#/plugins/info/${esc(p.id)}">${plIco(p,76)}<span><b>${esc(p.name)}</b><small>${[p.author&&'de '+esc(p.author),p.version&&'versión '+esc(String(p.version))].filter(Boolean).join(', ')}</small></span></a><p>${p.aviso?esc(p.aviso):plMdi(p.description,p.id)}</p><div class="plt-pie"><button class="btn" data-go="#/plugins/info/${esc(p.id)}">Info</button>${p.configurable?`<button class="btn" data-plcfg="${esc(p.id)}">Configurar</button>`:''}${plBtn(p.id,'remove','Desinstalar','plt-fin')}</div></article>`;
+ const fila=p=>`<article class="plt-card" data-id="${esc(p.id)}"><a href="#/plugins/info/${esc(p.id)}">${plIco(p,76)}<span><b>${esc(p.name)}</b><small>${p.version?'versión '+esc(String(p.version)):''}</small></span></a>${p.author?`<small class="plt-by">de ${plLinkAut({author:p.author})}</small>`:''}<p>${p.aviso?esc(p.aviso):plMdi(p.description,p.id)}</p><div class="plt-pie"><button class="btn" data-go="#/plugins/info/${esc(p.id)}">Info</button>${p.configurable?`<button class="btn" data-plcfg="${esc(p.id)}">Configurar</button>`:''}${plBtn(p.id,'remove','Desinstalar','plt-fin')}</div></article>`;
  const lista=!d?'<p>No pude leer los plugins. Mirá flaco.log.</p>':plLocales(d).map(fila).join('')||'<p>Todavía no hay plugins. Buscá uno en la tienda.</p>';
  setView(`<div class="plt w plt-ancho"><div class="plt-top"><div><h1>Plugins</h1><p>Lo que tenés instalado.</p></div><button class="btn pri" data-go="#/plugins/tienda">Abrir la tienda</button></div>
  <div id="plx-cfg"></div><div class="plt-mios plt-in">${lista}</div>
@@ -918,7 +936,7 @@ async function vPlugins(){rail('#/plugins');accentFrom('');S.view={kind:'plugins
 (()=>{
  const url='/_local/api/resume';
  let bar=null;
- const quitar=()=>{if(bar){bar.remove();bar=null}};
+ const quitar=()=>{const b=bar;if(!b)return;bar=null;b.classList.add('chau');setTimeout(()=>b.remove(),320)};
  setInterval(()=>{try{
   const a=A();if(!S.cur||S.jam||a.paused||a.currentTime<1||S.queue.some(t=>t.cd))return;
   quitar();
@@ -927,17 +945,50 @@ async function vPlugins(){rail('#/plugins');accentFrom('');S.view={kind:'plugins
  }catch(e){}},3000);
  fetch(url).then(r=>r.json()).then(d=>{
   const t=d.q&&d.q[d.idx];if(!t)return;
-  bar=document.createElement('div');
-  bar.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:110px;z-index:9999;display:flex;gap:12px;align-items:center;max-width:92vw;padding:10px 14px;border-radius:12px;background:#1b1722;color:#fff;border:1px solid rgba(255,255,255,.14)';
-  const txt=document.createElement('span'),si=document.createElement('button'),no=document.createElement('button');
+  if(!document.getElementById('rsm-css'))document.head.insertAdjacentHTML('beforeend',`<style id="rsm-css">
+#rsm{position:fixed;left:50%;translate:-50% 0;bottom:calc(var(--bar) + var(--tabs) + 24px);z-index:49;box-sizing:border-box;display:flex;gap:20px;width:460px;max-width:calc(100vw - 32px);padding:21px;color:var(--tx);animation:rsm-pop .45s cubic-bezier(.34,1.56,.64,1) both}
+#rsm .fondo{position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:-1;pointer-events:none;filter:drop-shadow(0 8px 16px rgba(0,0,0,.35))}
+#rsm .fondo path{fill:color-mix(in srgb,rgb(var(--acc)) 16%,var(--s2));stroke:color-mix(in srgb,rgb(var(--acc)) 30%,transparent);transition:fill .25s,stroke .25s}
+#rsm img{flex:none;align-self:center;width:128px;height:128px;border-radius:6px;object-fit:cover;background:var(--ph)}
+#rsm .col{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center}
+#rsm .sub.kick{margin:0 0 8px;font-size:11px;letter-spacing:.2em;white-space:nowrap}
+#rsm b,#rsm .art{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rsm b{font-size:19px;font-weight:800;letter-spacing:-.02em;line-height:1.3}
+#rsm .art{font-size:14px;color:var(--mu);line-height:1.4}
+#rsm .pie{display:grid;grid-template-columns:1fr auto;column-gap:20px;align-items:center;margin-top:18px}
+#rsm .raya{grid-area:1/1;height:4px;border-radius:9px;background:linear-gradient(90deg,rgb(var(--acc)) var(--p),rgba(var(--fg),.14) 0)}
+#rsm .btn{grid-area:1/2}
+#rsm .pos{grid-area:2/1;margin-top:-12px;font-size:12px;color:var(--mu);font-variant-numeric:tabular-nums}
+#rsm .x{position:absolute;top:-12px;right:-12px;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:none;color:var(--tx);font:inherit;cursor:pointer}
+#rsm .x:hover{background:rgba(var(--fg),.12)}
+@media (max-width:420px){#rsm{gap:14px;padding:16px}#rsm img{width:88px;height:88px}#rsm .pos,#rsm .raya{display:none}}
+#rsm.chau{animation:rsm-chau .3s cubic-bezier(.36,0,.66,-.56) forwards;pointer-events:none}
+@keyframes rsm-chau{to{opacity:0;transform:translateY(28px) scale(.9)}}
+@keyframes rsm-pop{from{opacity:0;transform:translateY(12px) scale(.94)}}
+@media (prefers-reduced-motion:reduce){#rsm,#rsm.chau{animation:none}}</style>`);
+  bar=document.createElement('div');bar.id='rsm';bar.setAttribute('role','status');
+  const el=(n,c,x)=>{const e=document.createElement(n);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+  const img=el('img'),col=el('div','col'),pie=el('div','pie'),pos=el('div','pos'),raya=el('div','raya'),tit=el('b','',t.title),art=el('span','art',t.artist),si=el('button','',null),no=el('button');
   const m=Math.floor(d.pos/60),s=String(Math.floor(d.pos%60)).padStart(2,'0');
-  txt.textContent=`Estabas escuchando «${t.title}» de ${t.artist} (${m}:${s})`;
-  si.textContent='Reanudar';no.textContent='✕';no.setAttribute('aria-label','Descartar');
-  si.style.cssText='background:rgb(var(--acc));color:#111;border:0;border-radius:8px;padding:7px 14px;font-weight:600;cursor:pointer';
-  no.style.cssText='background:none;color:#fff;border:0;cursor:pointer';
+  img.alt='';img.onerror=()=>img.removeAttribute('src');img.src=covf(t.album_id,240);
+  tit.title=t.title;tit.translate=art.translate=false;
+  si.textContent='Reanudar';
+  const dur=+t.dur||0,reloj=x=>`${Math.floor(x/60)}:${String(Math.floor(x%60)).padStart(2,'0')}`;
+  raya.style.setProperty('--p',(dur?Math.min(100,d.pos/dur*100):0)+'%');raya.hidden=!dur;
+  pos.textContent=`${m}:${s}`+(dur?` / ${reloj(dur)}`:'');pie.append(raya,si,pos);no.textContent='✕';no.setAttribute('aria-label','Descartar');
+  si.className='btn pri';no.className='x';
   si.onclick=()=>{S.queue=d.q;S.order=d.q.map((_,i)=>i);S.idx=d.idx;d.q.forEach(x=>S.tcache.set(x.id,x));quitar();playIdx(d.idx,d.pos)};
   no.onclick=quitar;
-  bar.append(txt,si,no);document.body.append(bar);
+  col.append(el('span','sub kick','Estabas escuchando'),tit,art,pie);bar.append(img,col,no);
+  /* una sola silueta: tarjeta y círculo de cierre unidos con dos curvas cóncavas */
+  const NS='http://www.w3.org/2000/svg',svg=document.createElementNS(NS,'svg'),path=document.createElementNS(NS,'path');
+  svg.setAttribute('class','fondo');svg.setAttribute('aria-hidden','true');svg.append(path);bar.prepend(svg);
+  document.body.append(bar);
+  const card=bar,dibujar=()=>{const W=card.offsetWidth,H=card.offsetHeight;
+   path.setAttribute('d',`M20 0H${W-29.4}A12 12 0 0 0 ${W-19.24} -5.6A18 18 0 1 1 ${W+5.6} 19.24A12 12 0 0 0 ${W} 29.4V${H-20}A20 20 0 0 1 ${W-20} ${H}H20A20 20 0 0 1 0 ${H-20}V20A20 20 0 0 1 20 0Z`)};
+  new ResizeObserver(dibujar).observe(card);dibujar();
+  /* el color sale de la carátula, como en la página del álbum */
+  dominant(covf(t.album_id,240)).then(c=>{if(c)card.style.setProperty('--acc',c.join(','))});
  }).catch(()=>{});
 })();
 /* archivos locales: un corte nunca es «conexión inestable», así que no se baja la calidad solo */
