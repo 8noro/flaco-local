@@ -8,7 +8,7 @@ import threading
 from pathlib import Path
 
 from . import DEV_VERSION, VERSION, api as local_api, archivo, cd, config, datos, desarrollador, ffplay, letras, updates, vista, viz
-from . import dvd, enlaces, eventos, plugins, soportes
+from . import dvd, enlaces, eventos, plugins, soportes, temas
 
 TOKEN = secrets.token_urlsafe(24)
 HERE = Path(__file__).parent
@@ -200,7 +200,7 @@ def _install_hooks(app, port):
                 import gzip
                 body = gzip.decompress(body)
                 del resp.headers["Content-Encoding"]
-            tags = (f'<script src="/_local/md.js?v={DEV_VERSION}"></script><script src="/_local/extra.js?v={DEV_VERSION}"></script><script src="/_local/viz.js?v={DEV_VERSION}"></script>{plugins.tags()}</body>').encode()
+            tags = (f'<script src="/_local/md.js?v={DEV_VERSION}"></script><script src="/_local/extra.js?v={DEV_VERSION}"></script><script src="/_local/viz.js?v={DEV_VERSION}"></script>{plugins.tags()}{temas.tags()}</body>').encode()
             head, sep, tail = body.rpartition(b"</body>")
             body = head + tags + tail if sep else body
             # ffplay.js tiene que ir antes que la app: reemplaza el reproductor del navegador

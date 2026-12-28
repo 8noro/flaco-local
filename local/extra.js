@@ -753,7 +753,8 @@ async function plConfig(id,name){const url='/_plugins/'+id+'/settings',d=await a
   try{await post(url,out);toast('Ajustes guardados')}catch(e){toast('No se pudo guardar')}};
  $('#plcfg').scrollIntoView({block:'nearest'})}
 /* Plugins y Tienda (#/plugins, #/plugins/tienda, #/plugins/tienda/<id>) */
-const PLT={list:[],f:'todos',q:'',dirty:false};
+const PLT={list:[],f:'todos',q:'',dirty:false,tipo:'plugin',theme:null};
+try{PLT.tipo=localStorage.getItem('plt-tipo')==='theme'?'theme':'plugin'}catch(e){}
 const PLT_CSS=`.plt [hidden]{display:none}.plt{box-sizing:border-box;max-width:1148px;margin:0 auto;padding:0 24px 80px}.plt.plt-ancho{max-width:none}.plt-top{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:14px;padding-top:18px}
 .plt-top h1{margin:0;font-size:clamp(40px,6vw,76px);font-weight:800;line-height:1;letter-spacing:-.04em}.plt-top p{margin:8px 0 0;color:var(--mu)}
 .plt .btn{transition:transform .25s cubic-bezier(.34,1.56,.64,1),filter .2s}.plt .btn:hover{transform:translateY(-2px);filter:brightness(1.12)}.plt .btn:active{transform:scale(.94)}
@@ -787,6 +788,22 @@ const PLT_CSS=`.plt [hidden]{display:none}.plt{box-sizing:border-box;max-width:1
 .plt-mios{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(440px,100%),1fr));gap:16px;margin-top:24px}
 .plt-mios .plt-card{padding:24px;gap:16px}.plt-mios .plt-card>a b{font-size:21px}.plt-card.fuera{opacity:0;transform:translateX(40px)}
 .plt-pie .plt-fin{margin-left:auto}.plt h2{margin:40px 0 14px;font-size:22px;letter-spacing:-.02em}
+.plt-tabs{display:inline-flex;gap:4px;margin-top:22px;padding:4px;border-radius:99px;background:rgba(var(--fg),.07)}
+.plt-tabs button{min-width:120px;padding:10px 22px;border:0;border-radius:99px;background:none;color:var(--mu);font:inherit;font-weight:700;cursor:pointer;transition:background .2s,color .2s}
+.plt-tabs button:hover{color:var(--tx)}.plt-tabs button[aria-selected=true]{background:var(--tx);color:var(--bg)}
+.plt-pv{display:grid;grid-template-columns:16% 1fr;grid-template-rows:1fr 17%;aspect-ratio:16/10;border-radius:12px;overflow:hidden;background:var(--pbg);box-shadow:inset 0 0 0 1px #8884}
+.plt-pv>i{background:var(--ps1)}
+.plt-pv>span{display:grid;grid-template-columns:repeat(3,1fr);align-content:start;gap:7%;padding:8% 7%}
+.plt-pv>span b{grid-column:1/-1;width:46%;height:7px;border-radius:9px;background:var(--ptx)}
+.plt-pv>span u{aspect-ratio:1;border-radius:6px;background:var(--ps3)}.plt-pv>span u:nth-of-type(2){background:var(--pacc)}
+.plt-pv>span s{height:4px;border-radius:9px;background:var(--pmu);opacity:.8}
+.plt-pv>em{grid-column:1/-1;display:flex;align-items:center;gap:4%;padding:0 4%;background:var(--ps2)}
+.plt-pv>em:before{content:"";flex:none;width:6%;aspect-ratio:1;border-radius:50%;background:var(--pacc)}
+.plt-pv>em:after{content:"";flex:1;height:4px;border-radius:9px;background:linear-gradient(90deg,var(--pacc) 42%,var(--ps3) 0)}
+.plt-card>a.plt-tema{flex-direction:column;align-items:stretch;gap:12px}
+.plt-det .plt-pv{flex:0 1 420px;min-width:min(280px,100%)}
+.plt-nat{display:inline-block;padding:2px 9px;border-radius:99px;border:1px solid rgba(var(--fg),.3);color:var(--tx);font-size:11px;font-weight:700;vertical-align:middle}
+.plt-card.en-uso{box-shadow:0 0 0 2px rgb(var(--acc))}
 @media (prefers-reduced-motion:reduce){.plt *{animation:none!important;transition:none!important}}`;
 const plTono=id=>['#8f8bff','#ff7a9c','#ffb454','#5ee19a','#5cc8ff','#c78bff'][[...id].reduce((n,c)=>n+c.charCodeAt(0),0)%6];
 /* el número cambia con "Actualizar tienda": las imágenes quedan una hora en caché */
@@ -796,9 +813,16 @@ const plMedia=(id,n)=>`/_local/api/store/media/${id}/${encodeURIComponent(n)}${P
 const plIco=(p,z)=>`<span class="plt-ico" style="--color:${plTono(p.id)};--z:${z}px">${esc(p.name[0]||'?')}<img alt="" src="${p.icon?plMedia(p.id,p.icon):`/_plugins/${p.id}/icon.svg?v=${p.icon_v||''}`}" onerror="this.remove()"></span>`;
 const plBtn=(id,ac,t,c='')=>`<button class="btn ${c}" data-st="${esc(id)}" data-ac="${ac}">${t}</button>`;
 const PL_OS={windows:'Windows',linux:'Linux',macos:'macOS'};
+const esTema=p=>p.type==='theme';
+/* miniatura de la app pintada con los colores que declara el tema */
+const PL_PV={dark:{bg:'#131018',s1:'#1b1722',s2:'#262030',s3:'#342c40',tx:'#f5f1f9',mu:'#a69cb3',acc:'#8f8bff'},light:{bg:'#ebe8f1',s1:'#ffffff',s2:'#f3f0f8',s3:'#e2dded',tx:'#1b1724',mu:'#6c6479',acc:'#6a63d9'}};
+const plPrevia=p=>{const c={...PL_PV[p.base==='light'?'light':'dark'],...p.colors};
+ return `<span class="plt-pv" role="img" aria-label="Vista previa de ${esc(p.name)}" style="${Object.keys(PL_PV.dark).map(k=>`--p${k}:${/^#[0-9a-f]{6}$/i.test(c[k])?c[k]:PL_PV.dark[k]}`).join(';')}"><i></i><span><b></b><u></u><u></u><u></u><s></s><s></s><s></s></span><em></em></span>`};
+const plNat=p=>p.native?' <span class="plt-nat" title="Trae un programa nativo que corre en tu PC">Código nativo</span>':'';
+const plUsar=p=>!esTema(p)||p.state==='nuevo'||p.blocked||p.aviso?'':PLT.theme===p.id?`<button class="btn" data-tema="">Quitar tema</button>`:`<button class="btn pri" data-tema="${esc(p.id)}">Usar tema</button>`;
 const plOs=l=>l&&l.length?`<span class="plt-os">${l.map(s=>`<i role="img" aria-label="${PL_OS[s]}" title="${PL_OS[s]}" style="--m:url(/_local/os/${s}.svg)"></i>`).join('')}</span>`:'';
 /* bloqueado: botón apagado con el motivo y el icono del sistema que pide */
-const plBtns=p=>p.blocked&&p.state!=='instalado'?`<button class="btn" data-no disabled>${/FLACo/.test(p.blocked)?'':plOs(p.os)}${esc(p.blocked)}</button>`:(p.state==='nuevo'?plBtn(p.id,'install','Instalar','pri'):p.state==='actualizar'?plBtn(p.id,'install','Actualizar','pri'):'<span>Instalado</span>')+(p.removable&&p.state!=='nuevo'?plBtn(p.id,'remove','Desinstalar'):'');
+const plBtns=p=>p.blocked&&p.state!=='instalado'?`<button class="btn" data-no disabled>${/FLACo/.test(p.blocked)?'':plOs(p.os)}${esc(p.blocked)}</button>`:(p.state==='nuevo'?plBtn(p.id,'install','Instalar','pri'):p.state==='actualizar'?plBtn(p.id,'install','Actualizar','pri'):esTema(p)?'':'<span>Instalado</span>')+plUsar(p)+(p.removable&&p.state!=='nuevo'?plBtn(p.id,'remove','Desinstalar'):'');
 const plFecha=f=>/^\d{4}-\d\d-\d\d$/.test(f)?new Date(f+'T12:00').toLocaleDateString('es-AR',{day:'numeric',month:'long',year:'numeric'}):'';
 /* Markdown completo (local/md.js) para las descripciones */
 const plMd=(t,id)=>flacoMd(t,n=>plMedia(id,n));
@@ -817,22 +841,48 @@ function plAviso(){const app=PLT.dirty==='app';$('#plt-aviso')?.remove();
  d.querySelector('[data-ya]').onclick=()=>{d.close();plRecargar()};
  d.querySelector('[data-no]').onclick=()=>d.close();
  d.onclose=()=>d.remove();document.body.append(d);d.showModal()}
+/* un tema normal solo pinta; si además trae un programa, se pregunta antes de instalarlo */
+const plPreguntar=nombre=>new Promise(res=>{const d=document.createElement('dialog');d.id='plt-aviso';
+ d.innerHTML=`<h2>Este tema trae un programa</h2><p>Además de colores, <b translate="no">${esc(nombre)}</b> ejecuta código en tu PC: puede leer y borrar tus archivos y usar internet.</p><div class="plt-pie"><button class="btn pri" data-si>Instalar igual</button><button class="btn" data-no>Cancelar</button></div>`;
+ d.querySelector('[data-si]').onclick=()=>d.close('si');d.querySelector('[data-no]').onclick=()=>d.close();
+ d.onclose=()=>{res(d.returnValue==='si');d.remove()};document.body.append(d);d.showModal()});
 /* desinstalar es de un clic y borra también los datos */
-function plAcciones(box,despues){box.querySelectorAll('[data-st]').forEach(b=>b.onclick=async()=>{const rm=b.dataset.ac==='remove';
- b.disabled=true;b.textContent=rm?'Borrando…':'Instalando…';
- const r=await fetch('/_local/api/store',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:b.dataset.st,remove:rm})}).catch(()=>null);
- if(!r||!r.ok){const j=r?await r.json().catch(()=>({})):{};toast(j.error||'No se pudo');return despues()}
+function plAcciones(box,despues){box.querySelectorAll('[data-st]').forEach(b=>b.onclick=async()=>{const rm=b.dataset.ac==='remove',id=b.dataset.st;
+ const p=[...(PLT.todos||[]),...PLT.list].find(x=>x.id===id)||{},cosa=esTema(p)?'Tema':'Plugin';
+ if(!rm&&esTema(p)&&p.native&&!await plPreguntar(p.name))return;
+ const antes=b.textContent;b.disabled=true;b.textContent=rm?'Borrando…':'Instalando…';
+ const r=await fetch('/_local/api/store',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,remove:rm})}).catch(()=>null);
+ if(!r||!r.ok){const j=r?await r.json().catch(()=>({})):{};toast(j.error||'No se pudo');b.disabled=false;b.textContent=antes;return despues()}
  const j=await r.json().catch(()=>({reload:'app'}));
- toast(rm?'Plugin borrado':'Instalado');plAplicar(j);
+ toast(cosa+(rm?' borrado':' instalado'));plAplicar(j);await plTema();
  if(rm){b.closest('.plt-row,.plt-mios .plt-card')?.classList.add('fuera');await new Promise(o=>setTimeout(o,300))}
- despues()})}
-function plDetalle(box){const id=location.hash.split('/')[3],p=PLT.list.find(x=>x.id===id);if(!p){box.textContent='No encontré ese plugin';return}
+ despues()});
+ box.querySelectorAll('[data-tema]').forEach(b=>b.onclick=async()=>{b.disabled=true;
+  const r=await fetch('/_themes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:b.dataset.tema||null})}).catch(()=>null);
+  if(!r||!r.ok){const j=r?await r.json().catch(()=>({})):{};toast(j.error||'No se pudo cambiar el tema');b.disabled=false;return}
+  plPonerTema(await r.json());toast(b.dataset.tema?'Tema aplicado':'Volviste al tema de FLACo!');despues()})}
+/* Tema activo: dos hojas de estilo al final de la página y la clase clara u oscura de la app */
+let plTemaActual={active:null},plReloj=0;
+function plClase(){if(!plTemaActual.active)return;const c=document.body.classList,claro=plTemaActual.base==='light';
+ if(c.contains('th-light')!==claro)c.toggle('th-light',claro);
+ for(const x of ['th-midnight','th-abyss'])if(c.contains(x))c.remove(x)}
+function plPonerTema(s){const antes=plTemaActual;plTemaActual=s;PLT.theme=s.active;
+ const hoja=(n,url)=>{let l=document.querySelector(`link[data-tema="${n}"]`);if(!url){l?.remove();return}
+  if(!l){l=document.createElement('link');l.rel='stylesheet';l.dataset.tema=n;document.body.append(l)}
+  if(l.getAttribute('href')!==url)l.setAttribute('href',url)};
+ const u=s.active&&`/_themes/${s.active}`;
+ hoja('colores',u&&`${u}/colores.css?v=${s.v}${s.rev?'-'+s.rev:''}`);hoja('hoja',u&&s.css&&`${u}/files/theme.css?v=${s.v}`);
+ if(s.active)plClase();else if(antes.active&&typeof applyCfg==='function')applyCfg();
+ clearInterval(plReloj);if(s.live)plReloj=setInterval(plTema,3000)}
+async function plTema(){const s=await plJson('/_themes');if(s&&'active' in s)plPonerTema(s)}
+new MutationObserver(plClase).observe(document.body,{attributes:true,attributeFilter:['class']});
+function plDetalle(box){const id=location.hash.split('/')[3],p=PLT.list.find(x=>x.id===id);if(!p){box.textContent='No lo encontré';return}
  const propio=location.hash.split('/')[2]==='info';
  const ext=(url,texto,cls='')=>/^https:\/\//.test(url)?`<a ${cls}href="${esc(url)}" target="_blank" rel="noopener">${esc(texto)}</a>`:esc(texto);
  const links=(p.links||[]).map(l=>ext(l.url,l.label,'class="btn" ')).join('');
  const fechas=[plFecha(p.created)&&'Publicado el '+plFecha(p.created),p.updated!==p.created&&plFecha(p.updated)&&'actualizado el '+plFecha(p.updated)].filter(Boolean).join(', ');
  const otros=[...new Set(plAutores(p).flatMap(a=>plDe(PLT.todos||[],a.name)))].filter(x=>x.id!==p.id).slice(0,6);
- box.innerHTML=`<div class="plt-det">${plIco(p,128)}<div><h1>${esc(p.name)}</h1>${plAutores(p).length?`<p>de ${plLinkAut(p)}</p>`:''}<div class="plt-txt plt-desc">${plMd(p.description,p.id)}</div>${p.version?`<p>Versión ${esc(p.version)}${p.min_app?`, necesita FLACo! Local ${esc(p.min_app)} o más nueva`:''}</p>`:''}${fechas?`<p>${fechas}</p>`:''}${p.os.length?`<p>Funciona en ${plOs(p.os)} ${p.os.map(s=>PL_OS[s]).join(', ')}</p>`:''}<div class="plt-pie">${plBtns(p)}</div>${links?`<div class="plt-links">${links}</div>`:''}</div></div>
+ box.innerHTML=`<div class="plt-det">${esTema(p)?plPrevia(p):plIco(p,128)}<div><h1>${esc(p.name)}</h1>${p.native?`<p>${plNat(p)}</p>`:''}${plAutores(p).length?`<p>de ${plLinkAut(p)}</p>`:''}<div class="plt-txt plt-desc">${plMd(p.description,p.id)}</div>${p.version?`<p>Versión ${esc(p.version)}${p.min_app?`, necesita FLACo! Local ${esc(p.min_app)} o más nueva`:''}</p>`:''}${fechas?`<p>${fechas}</p>`:''}${p.os.length?`<p>Funciona en ${plOs(p.os)} ${p.os.map(s=>PL_OS[s]).join(', ')}</p>`:''}<div class="plt-pie">${plBtns(p)}</div>${links?`<div class="plt-links">${links}</div>`:''}</div></div>
  ${p.images.length?`<div class="plt-gal"><img id="plt-big" src="${plMedia(p.id,p.images[0])}" alt="Captura de ${esc(p.name)}">${p.images.length>1?`<div class="plt-th">${p.images.map((n,i)=>`<button class="${i?'':'on'}" data-img="${plMedia(p.id,n)}" aria-label="Captura ${i+1}"><img src="${plMedia(p.id,n)}" alt="" loading="lazy"></button>`).join('')}</div>`:''}</div>`:''}
  <div class="plt-txt">${plMd(p.about,p.id)}</div>${otros.length?`<h2>Más de ${plAutores(p).length>1?'estos autores':'este autor'}</h2><div class="plt-grid">${otros.map(plTarj).join('')}</div>`:''}`;
  box.querySelectorAll('[data-img]').forEach(b=>b.onclick=()=>{$('#plt-big').src=b.dataset.img;box.querySelectorAll('[data-img]').forEach(x=>x.classList.toggle('on',x===b))});
@@ -842,23 +892,26 @@ const plLinkAut=p=>plAutores(p).map(a=>`<a href="#/plugins/autor/${encodeURIComp
 const plDe=(l,n)=>l.filter(p=>plAutores(p).some(a=>a.name.toLowerCase()===n.toLowerCase()));
 const plNombreAut=()=>{try{return decodeURIComponent(location.hash.split('/')[3]||'')}catch(e){return ''}};
 function plAutor(box){const n=plNombreAut(),l=plDe(PLT.list,n);
- if(!l.length){box.textContent='No encontré plugins de ese autor';return}
+ if(!l.length){box.textContent='No encontré nada de ese autor';return}
  const a=l.flatMap(plAutores).filter(x=>x.name.toLowerCase()===n.toLowerCase()),nom=a[0].name,urls=a.map(x=>x.url).filter(u=>/^https:\/\//.test(u)),url=urls.find(u=>/^https:\/\/(www\.)?github\.com\//i.test(u))||urls[0];
  /* con GitHub, la foto de perfil; si no carga queda la inicial */
  const user=/^https:\/\/(?:www\.)?github\.com\/([a-z\d-]+)\/?$/i.exec(url||'')?.[1];
- box.innerHTML=`<div class="plt-det"><span class="plt-ico plt-cara" style="--color:${plTono(nom)};--z:96px">${esc(nom[0]||'?')}${user?`<img alt="" referrerpolicy="no-referrer" src="https://github.com/${user}.png?size=192" onerror="this.remove()">`:''}</span><div><h1 translate="no">${esc(nom)}</h1><p>${l.length} ${l.length===1?'plugin':'plugins'} en la tienda</p>${url?`<div class="plt-links">${/^https:\/\/(www\.)?github\.com\//i.test(url)?`<a class="btn plt-gh" href="${esc(url)}" target="_blank" rel="noopener" aria-label="GitHub" title="GitHub">${PL_GH}</a>`:`<a class="btn" href="${esc(url)}" target="_blank" rel="noopener">Sitio del autor</a>`}</div>`:''}</div></div><div class="plt-grid">${l.map(plTarj).join('')}</div>`;
+ box.innerHTML=`<div class="plt-det"><span class="plt-ico plt-cara" style="--color:${plTono(nom)};--z:96px">${esc(nom[0]||'?')}${user?`<img alt="" referrerpolicy="no-referrer" src="https://github.com/${user}.png?size=192" onerror="this.remove()">`:''}</span><div><h1 translate="no">${esc(nom)}</h1><p>${l.length} en la tienda</p>${url?`<div class="plt-links">${/^https:\/\/(www\.)?github\.com\//i.test(url)?`<a class="btn plt-gh" href="${esc(url)}" target="_blank" rel="noopener" aria-label="GitHub" title="GitHub">${PL_GH}</a>`:`<a class="btn" href="${esc(url)}" target="_blank" rel="noopener">Sitio del autor</a>`}</div>`:''}</div></div><div class="plt-grid">${l.map(plTarj).join('')}</div>`;
  plAcciones(box,plTienda)}
 /* logo oficial (Invertocat); toma el color del texto */
 const PL_GH='<svg viewBox="0 0 98 96" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M41.4395 69.3848C28.8066 67.8535 19.9062 58.7617 19.9062 46.9902C19.9062 42.2051 21.6289 37.0371 24.5 33.5918C23.2559 30.4336 23.4473 23.7344 24.8828 20.959C28.7109 20.4805 33.8789 22.4902 36.9414 25.2656C40.5781 24.1172 44.4062 23.543 49.0957 23.543C53.7852 23.543 57.6133 24.1172 61.0586 25.1699C64.0254 22.4902 69.2891 20.4805 73.1172 20.959C74.457 23.543 74.6484 30.2422 73.4043 33.4961C76.4668 37.1328 78.0937 42.0137 78.0937 46.9902C78.0937 58.7617 69.1934 67.6621 56.3691 69.2891C59.623 71.3945 61.8242 75.9883 61.8242 81.252L61.8242 91.2051C61.8242 94.0762 64.2168 95.7031 67.0879 94.5547C84.4102 87.9512 98 70.6289 98 49.1914C98 22.1074 75.9883 6.69539e-07 48.9043 4.309e-07C21.8203 1.92261e-07 -1.9479e-07 22.1074 -4.3343e-07 49.1914C-6.20631e-07 70.4375 13.4941 88.0469 31.6777 94.6504C34.2617 95.6074 36.75 93.8848 36.75 91.3008L36.75 83.6445C35.4102 84.2188 33.6875 84.6016 32.1562 84.6016C25.8398 84.6016 22.1074 81.1563 19.4277 74.7441C18.375 72.1602 17.2266 70.6289 15.0254 70.3418C13.877 70.2461 13.4941 69.7676 13.4941 69.1934C13.4941 68.0449 15.4082 67.1836 17.3223 67.1836C20.0977 67.1836 22.4902 68.9063 24.9785 72.4473C26.8926 75.2227 28.9023 76.4668 31.2949 76.4668C33.6875 76.4668 35.2187 75.6055 37.4199 73.4043C39.0469 71.7773 40.291 70.3418 41.4395 69.3848Z"/></svg>';
-const plTarj=p=>`<article class="plt-card"><a href="#/plugins/tienda/${esc(p.id)}">${plIco(p,60)}<span><b>${esc(p.name)}</b></span></a>${plAutores(p).length?`<small class="plt-by">de ${plLinkAut(p)}</small>`:''}<p>${plMdi(p.description,p.id)}</p><div class="plt-pie"><small>Versión ${esc(p.version)} ${plOs(p.os)}</small>${plBtns(p)}</div></article>`;
+const plTarj=p=>`<article class="plt-card ${esTema(p)&&PLT.theme===p.id?'en-uso':''}" data-id="${esc(p.id)}"><a ${esTema(p)?'class="plt-tema" ':''}href="#/plugins/tienda/${esc(p.id)}">${esTema(p)?plPrevia(p):plIco(p,60)}<span><b>${esc(p.name)}</b></span></a>${plAutores(p).length?`<small class="plt-by">de ${plLinkAut(p)}</small>`:''}<p>${plMdi(p.description,p.id)}</p><div class="plt-pie"><small>Versión ${esc(p.version)} ${plOs(p.os)}${plNat(p)}</small>${plBtns(p)}</div></article>`;
+const plTabs=()=>`<div class="plt-tabs" role="tablist">${[['plugin','Plugins'],['theme','Temas']].map(([k,t])=>`<button role="tab" data-tipo="${k}" aria-selected="${PLT.tipo===k}">${t}</button>`).join('')}</div>`;
+const plElegir=despues=>$$('[data-tipo]').forEach(b=>b.onclick=()=>{PLT.tipo=b.dataset.tipo;try{localStorage.setItem('plt-tipo',PLT.tipo)}catch(e){}despues()});
+const plDelTipo=l=>l.filter(p=>(esTema(p)?'theme':'plugin')===PLT.tipo);
 function plPintar(){const box=$('#plt-grid');if(!box)return;const[,,sec,det]=location.hash.split('/');if(sec==='autor')return plAutor(box);if(det)return plDetalle(box);const q=PLT.q.toLowerCase();
- const l=PLT.list.filter(p=>(PLT.f==='todos'||(PLT.f==='mios'?p.state!=='nuevo':p.state==='actualizar'))&&(!PLT.so||!p.blocked)&&(p.name+' '+p.description+' '+plAutores(p).map(a=>a.name).join(' ')).toLowerCase().includes(q));
+ const l=plDelTipo(PLT.list).filter(p=>(PLT.f==='todos'||(PLT.f==='mios'?p.state!=='nuevo':p.state==='actualizar'))&&(!PLT.so||!p.blocked)&&(p.name+' '+p.description+' '+plAutores(p).map(a=>a.name).join(' ')).toLowerCase().includes(q));
  l.sort((a,b)=>PLT.orden==='az'?a.name.localeCompare(b.name,'es'):PLT.orden==='nuevo'?String(b.updated||b.created||'').localeCompare(String(a.updated||a.created||'')):0);
- box.innerHTML=l.map(plTarj).join('')||'<p>No hay plugins para mostrar acá.</p>';
+ box.innerHTML=l.map(plTarj).join('')||`<p>${PLT.tipo==='theme'?'No hay temas para mostrar acá.':'No hay plugins para mostrar acá.'}</p>`;
  plAcciones(box,plTienda)}
 async function plTienda(){let d;try{d=await(await fetch('/_local/api/store'+(PLT.v?'?v='+PLT.v:''),{cache:'no-store'})).json()}catch(e){d={error:'No pude leer la tienda'}}
  const box=$('#plt-grid');if(!box)return false;if(d.error){box.textContent=d.error;return false}
- PLT.list=PLT.todos=d.plugins;plPintar();return true}
+ PLT.list=PLT.todos=d.plugins;PLT.theme=d.theme||null;plPintar();return true}
 async function plRefrescar(e){const b=e.currentTarget;b.disabled=true;b.textContent='Actualizando…';
  PLT.v=String(Date.now());try{localStorage.setItem('plt-v',PLT.v)}catch(x){}
  if(await plTienda())toast('Tienda actualizada');
@@ -866,17 +919,17 @@ async function plRefrescar(e){const b=e.currentTarget;b.disabled=true;b.textCont
 const plCss=()=>{if(!$('#plt-css'))document.head.insertAdjacentHTML('beforeend',`<style id="plt-css">${PLT_CSS}</style>`)};
 const PL_ORD={'':'Orden: destacados',nuevo:'Orden: recientes',az:'Orden: A a Z'};
 function vTienda(){const det=location.hash.split('/')[3];
- setView(`<div class="plt w ${det?'':'plt-ancho'}">${det?'':'<div class="plt-top"><div><h1>Tienda</h1><p>Los plugins pueden leer y borrar tus archivos: instalá solo lo que confíes.</p></div></div>'}
- <div class="plt-bar"><button class="btn" data-go="${det?'#/plugins/tienda':'#/plugins'}">${det?'Volver a la tienda':'Mis plugins'}</button>${det?'':[['todos','Ver todos'],['mios','Instalados'],['nuevos','Con actualización']].map(([k,t])=>`<button class="btn ${PLT.f===k?'on':''}" data-pf="${k}">${t}</button>`).join('')}
+ setView(`<div class="plt w ${det?'':'plt-ancho'}">${det?'':`<div class="plt-top"><div><h1>Tienda</h1><p>${PLT.tipo==='theme'?'Un tema cambia cómo se ve FLACo!. Los que traen código nativo lo avisan antes.':'Los plugins pueden leer y borrar tus archivos: instalá solo lo que confíes.'}</p></div></div>${plTabs()}`}
+ <div class="plt-bar"><button class="btn" data-go="${det?'#/plugins/tienda':'#/plugins'}">${det?'Volver a la tienda':PLT.tipo==='theme'?'Mis temas':'Mis plugins'}</button>${det?'':[['todos','Ver todos'],['mios','Instalados'],['nuevos','Con actualización']].map(([k,t])=>`<button class="btn ${PLT.f===k?'on':''}" data-pf="${k}">${t}</button>`).join('')}
  ${det?'':`<button class="btn" id="plt-orden">${PL_ORD[PLT.orden||'']}</button><button class="btn ${PLT.so?'on':''}" id="plt-so" aria-pressed="${!!PLT.so}">Solo compatibles</button>`}
  <button class="btn" id="plt-refrescar">Actualizar tienda</button>
- <button class="btn pri" id="plt-recargar" ${PLT.dirty?'':'hidden'}>Recargar FLACo!</button>${det?'':`<input id="plt-q" type="search" placeholder="Buscar plugins" value="${esc(PLT.q)}">`}</div>
+ <button class="btn pri" id="plt-recargar" ${PLT.dirty?'':'hidden'}>Recargar FLACo!</button>${det?'':`<input id="plt-q" type="search" placeholder="${PLT.tipo==='theme'?'Buscar temas':'Buscar plugins'}" value="${esc(PLT.q)}">`}</div>
  <div id="plt-grid" class="plt-in ${det?'':'plt-grid'}">Cargando…</div></div>`);
  $$('[data-pf]').forEach(b=>b.onclick=()=>{PLT.f=b.dataset.pf;$$('[data-pf]').forEach(x=>x.classList.toggle('on',x===b));plPintar()});
  if(!det){$('#plt-q').oninput=e=>{PLT.q=e.target.value;plPintar()};
   $('#plt-orden').onclick=e=>{const k=Object.keys(PL_ORD);PLT.orden=k[(k.indexOf(PLT.orden||'')+1)%k.length];e.currentTarget.textContent=PL_ORD[PLT.orden];plPintar()};
   $('#plt-so').onclick=e=>{PLT.so=!PLT.so;e.currentTarget.classList.toggle('on',PLT.so);e.currentTarget.setAttribute('aria-pressed',PLT.so);plPintar()}}
- $('#plt-refrescar').onclick=plRefrescar;$('#plt-recargar').onclick=plRecargar;plTienda()}
+ plElegir(vTienda);$('#plt-refrescar').onclick=plRefrescar;$('#plt-recargar').onclick=plRecargar;plTienda()}
 const plJson=async u=>{try{return await(await fetch(u)).json()}catch(e){return null}};
 /* los tres tipos de instalado (cargados, bloqueados y fallidos) en una sola lista */
 const plLocales=d=>[...d.plugins,...d.blocked.map(p=>({...p,aviso:p.reason})),...d.failed.map(n=>({id:n,name:n,aviso:'No cargó: mirá flaco.log'}))];
@@ -891,18 +944,22 @@ async function vInfo(){const hash=location.hash,id=hash.split('/')[3];
  if(location.hash!==hash)return;
  let p=t?.plugins?.find(x=>x.id===id);const l=d&&plLocales(d).find(x=>x.id===id);
  if(!p&&l)p={...l,version:String(l.version||''),description:l.aviso||l.description||'',author:l.author||'',state:'instalado',removable:true,os:[],images:[],links:[],about:''};
+ PLT.theme=d?.theme||null;
  PLT.todos=t?.plugins||[];PLT.list=p?[p]:[];plPintar()}
 async function vPlugins(){rail('#/plugins');accentFrom('');S.view={kind:'plugins',tracks:[]};plCss();
  if(/^#\/plugins\/(tienda|autor)(\/|$)/.test(location.hash))return vTienda();
  if(location.hash.startsWith('#/plugins/info/'))return vInfo();
  const d=await plJson('/_plugins/status');
  if(S.view.kind!=='plugins'||location.hash!=='#/plugins'&&location.hash.startsWith('#/plugins/'))return;
- const fila=p=>`<article class="plt-card" data-id="${esc(p.id)}"><a href="#/plugins/info/${esc(p.id)}">${plIco(p,76)}<span><b>${esc(p.name)}</b><small>${p.version?'versión '+esc(String(p.version)):''}</small></span></a>${p.author?`<small class="plt-by">de ${plLinkAut({author:p.author})}</small>`:''}<p>${p.aviso?esc(p.aviso):plMdi(p.description,p.id)}</p><div class="plt-pie"><button class="btn" data-go="#/plugins/info/${esc(p.id)}">Info</button>${p.configurable?`<button class="btn" data-plcfg="${esc(p.id)}">Configurar</button>`:''}${plBtn(p.id,'remove','Desinstalar','plt-fin')}</div></article>`;
- const lista=!d?'<p>No pude leer los plugins. Mirá flaco.log.</p>':plLocales(d).map(fila).join('')||'<p>Todavía no hay plugins. Buscá uno en la tienda.</p>';
- setView(`<div class="plt w plt-ancho"><div class="plt-top"><div><h1>Plugins</h1><p>Lo que tenés instalado.</p></div><button class="btn pri" data-go="#/plugins/tienda">Abrir la tienda</button></div>
+ const fila=p=>`<article class="plt-card ${esTema(p)&&PLT.theme===p.id?'en-uso':''}" data-id="${esc(p.id)}"><a ${esTema(p)?'class="plt-tema" ':''}href="#/plugins/info/${esc(p.id)}">${esTema(p)?plPrevia(p):plIco(p,76)}<span><b>${esc(p.name)}</b><small>${p.version?'versión '+esc(String(p.version)):''}</small></span></a>${p.author?`<small class="plt-by">de ${plLinkAut({author:p.author})}</small>`:''}<p>${p.aviso?esc(p.aviso):plMdi(p.description,p.id)}</p><div class="plt-pie">${plUsar({...p,state:'instalado'})}<button class="btn" data-go="#/plugins/info/${esc(p.id)}">Info</button>${p.configurable?`<button class="btn" data-plcfg="${esc(p.id)}">Configurar</button>`:''}${plNat(p)}${plBtn(p.id,'remove','Desinstalar','plt-fin')}</div></article>`;
+ PLT.theme=d?.theme||null;const tema=PLT.tipo==='theme';
+ const locales=d?plDelTipo(plLocales(d)):[];PLT.list=locales;
+ const lista=!d?'<p>No pude leer los plugins. Mirá flaco.log.</p>':locales.map(fila).join('')||`<p>${tema?'Todavía no instalaste temas. Buscá uno en la tienda.':'Todavía no hay plugins. Buscá uno en la tienda.'}</p>`;
+ setView(`<div class="plt w plt-ancho"><div class="plt-top"><div><h1>${tema?'Temas':'Plugins'}</h1><p>Lo que tenés instalado.</p></div><button class="btn pri" data-go="#/plugins/tienda">Abrir la tienda</button></div>${plTabs()}
  <div id="plx-cfg"></div><div class="plt-mios plt-in">${lista}</div>
  <div class="plt-bar"><button class="btn" id="pl-carpeta">Abrir carpeta de plugins</button><button class="btn" id="plt-recargar">Recargar FLACo!</button></div>
  <section id="plt-mas" hidden><h2>Más en la tienda</h2><div class="plt-grid"></div></section></div>`);
+ plElegir(vPlugins);
  const mios=$('.plt-mios');plAcciones(mios,vPlugins);
  $$('[data-plcfg]').forEach(x=>x.onclick=()=>{$('#plcfg')?.remove();plConfig(x.dataset.plcfg,x.closest('.plt-card').querySelector('b').textContent)});
  $('#pl-carpeta').onclick=()=>fetch('/_plugins/folder',{method:'POST'});
@@ -910,23 +967,24 @@ async function vPlugins(){rail('#/plugins');accentFrom('');S.view={kind:'plugins
  /* la tienda llega después: completa con las actualizaciones y lo que falta instalar */
  const t=await plJson('/_local/api/store'),mas=$('#plt-mas');
  if(!t?.plugins||!mas?.isConnected||!mios.isConnected)return;
+ PLT.todos=t.plugins;
  for(const p of t.plugins){const c=p.state==='actualizar'&&!p.blocked&&[...mios.children].find(x=>x.dataset.id===p.id);
   if(c)c.querySelector('.plt-fin').insertAdjacentHTML('beforebegin',plBtn(p.id,'install','Actualizar','pri'))}
  plAcciones(mios,vPlugins);
- const nuevos=t.plugins.filter(p=>p.state==='nuevo');
+ const nuevos=plDelTipo(t.plugins).filter(p=>p.state==='nuevo');
  if(nuevos.length){const g=mas.querySelector('.plt-grid');g.innerHTML=nuevos.map(plTarj).join('');mas.hidden=false;plAcciones(g,vPlugins)}}
 (()=>{
  const icono='<svg viewBox="0 0 48 48" width="28" height="28" style="fill:none;stroke:none"><circle cx="24" cy="24" r="23" fill="#0b0a0e" stroke="rgba(255,255,255,.35)"/><circle cx="24" cy="24" r="14.3" fill="none" stroke="rgba(255,255,255,.18)"/><circle cx="24" cy="24" r="9" fill="#8f8bff"/><path d="M24 19v10M19 24h10" stroke="#14101c" stroke-width="3" stroke-linecap="round"/></svg>';
  function poner(){
   const riel=document.querySelector('#rail');
   if(!riel||riel.querySelector('#rb-plugins'))return;
-  const b=document.createElement('button');b.id='rb-plugins';b.className='rb';b.title='Plugins';b.setAttribute('aria-label','Plugins');
+  const b=document.createElement('button');b.id='rb-plugins';b.className='rb';b.title='Plugins y temas';b.setAttribute('aria-label','Plugins y temas');
   b.dataset.l='Plugins';b.dataset.go='#/plugins';b.innerHTML=icono;
   const ajustes=riel.querySelector('[data-go="#/settings"]');
   ajustes?ajustes.after(b):riel.append(b);
   if(location.hash.startsWith('#/plugins'))rail('#/plugins');
  }
- poner();
+ poner();plTema();
  const riel=document.querySelector('#rail');
  if(riel)new MutationObserver(poner).observe(riel,{childList:true});
  if(location.hash.startsWith('#/plugins'))vPlugins();

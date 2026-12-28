@@ -1,5 +1,12 @@
 # Log FLACo! Local
 
+## 3.73
+- Tienda con dos pestañas: Plugins y Temas (también en lo instalado). Vista previa dibujada con los colores de cada tema.
+- Temas: paquetes "type": "theme" (colors, base, theme.css). Uno activo a la vez, se cambia sin recargar (local/temas.py).
+- Parte nativa (Rust) para plugins y temas: proceso aparte con JSON por línea (local/nativo.py, sdk-rust/, NATIVO.md). Un tema nativo avisa antes de instalarse y corre solo mientras está puesto.
+- Repo flaco-plugins: build.py entiende temas y nativos; temas Marea, Baquelita y Vereda.
+- Probado en Linux x86_64 con Chromium. Sin probar: Windows, WebKitGTK y CD/DVD real.
+
 ## 3.72
 - El aviso se va con animación. Página de autor: botón con el logo de GitHub y foto de perfil.
 - Aviso «Reanudar» como ficha según el brand kit: carátula, «Estabas escuchando», tema, artista y minuto; ya se ve bien en el tema claro.

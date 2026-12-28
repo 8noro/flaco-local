@@ -12,7 +12,7 @@ import zipfile
 
 from flask import Response, abort, has_request_context, jsonify, request
 
-from . import VERSION, plugins
+from . import VERSION, nativo, plugins, temas
 
 BASE = "https://raw.githubusercontent.com/8noro/flaco-plugins/"
 REFS = "https://github.com/8noro/flaco-plugins.git/info/refs?service=git-upload-pack"
@@ -77,6 +77,14 @@ def index():
     return out
 
 
+def check_native(meta, data):
+    """Si declara parte nativa, el paquete tiene que traer el binario de esta máquina."""
+    if meta.get("native"):
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            if nativo.binary(meta["native"]) not in z.namelist():
+                raise ValueError(f"no trae versión nativa para {nativo.PLATFORM}")
+
+
 def install(entry, user):
     if plugins.incompatible(entry):
         raise ValueError(plugins.incompatible(entry))
@@ -92,6 +100,7 @@ def install(entry, user):
         raise ValueError("es para otra versión del sistema de plugins")
     if plugins.incompatible(meta):
         raise ValueError(plugins.incompatible(meta))
+    check_native(meta, data)
     user.mkdir(parents=True, exist_ok=True)
     tmp = user / f".{ident}.tmp"
     tmp.write_bytes(data)
@@ -145,13 +154,15 @@ def register(app, bundled, user, data_root):
                      "actualizar" if nueva > puesta or (nueva == puesta and republicado(p)) else "instalado")
             out.append({**{k: str(p.get(k, "")) for k in ("id", "name", "version", "description")},
                         "state": state, "removable": own, "blocked": plugins.incompatible(p),
+                        "type": "theme" if p.get("type") == "theme" else "plugin", "native": bool(p.get("native")),
+                        "colors": temas.colors(p), "base": temas.base(p),
                         "os": [s for s in p.get("os") or [] if s in plugins.OS_NAMES],
                         "icon": p["icon"] if IMG.fullmatch(str(p.get("icon", ""))) else "",
                         **{k: str(p.get(k, "")) for k in EXTRA},
                         "authors": _pares(p.get("authors"), "name"),
                         "links": [l for l in _pares(p.get("links"), "label") if l["url"]],
                         "images": [n for n in p.get("images") or [] if IMG.fullmatch(str(n))][:12]})
-        return jsonify({"plugins": out})
+        return jsonify({"plugins": out, "theme": temas.active()})
 
     @app.get("/_local/api/store/media/<ident>/<name>")
     def store_media(ident, name):

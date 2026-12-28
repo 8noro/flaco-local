@@ -6,7 +6,7 @@ import sys
 import zipfile
 from pathlib import Path
 
-from . import config, plugins, single
+from . import config, nativo, plugins, single
 
 WIN = sys.platform == "win32"
 
@@ -43,10 +43,17 @@ def run(path):
         if plugins.incompatible(meta):
             raise ValueError(plugins.incompatible(meta))
         name = meta.get("name", ident)
+        theme = meta.get("type") == "theme"
+        if meta.get("native"):
+            with zipfile.ZipFile(path) as z:
+                if nativo.binary(meta["native"]) not in z.namelist():
+                    raise ValueError(f"no trae versión nativa para {nativo.PLATFORM}")
+        warning = ("Es un tema: solo cambia cómo se ve." if theme and not meta.get("native") else
+                   "Trae un programa que corre en tu PC: puede leer y borrar tus archivos y usar internet. "
+                   "Instalalo solo si confiás en quien te lo pasó.")
         if not ask(f"¿Querés instalar «{name}»?",
                    f"Versión {meta.get('version', '?')} · {meta.get('author') or 'autor sin indicar'}\n\n"
-                   f"{meta.get('description', '')}\n\nUn plugin puede leer y borrar tus archivos y usar internet. "
-                   "Instalalo solo si confiás en quien te lo pasó."):
+                   f"{meta.get('description', '')}\n\n" + warning):
             return
         user = config.DATA_DIR / "addons"
         user.mkdir(parents=True, exist_ok=True)
@@ -57,7 +64,8 @@ def run(path):
             shutil.copyfile(path, target)
         plugins.restore(user, ident)
         running = single.send(f"plugin:{ident}"[:60])
-        ask("Plugin instalado", f"«{name}» quedó instalado. " +
+        ask("Tema instalado" if theme else "Plugin instalado", f"«{name}» quedó instalado. " +
+            ("Activalo en Plugins y temas. " if theme else "") +
             ("Si no lo ves, cerrá FLACo! del todo y abrilo de nuevo." if running
              else "Va a estar la próxima vez que abras FLACo!."), question=False)
     except Exception as e:

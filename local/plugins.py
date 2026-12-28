@@ -13,7 +13,7 @@ import zipfile
 
 from werkzeug.routing import Map, Rule
 
-from . import DEV_VERSION, VERSION
+from . import DEV_VERSION, VERSION, nativo
 
 API_VERSION = 1
 HOST = {"win32": "windows", "darwin": "macos"}.get(sys.platform, "linux")
@@ -101,6 +101,7 @@ class Plugin:
         self.app, self.id, self.folder, self.data_dir = app, ident, folder, data
         self.base = f"/_plugins/{ident}"
         self.fields, self._changed = [], None
+        self.native = None                            # el proceso nativo, si el plugin trae uno
 
     def settings(self):
         """Los valores actuales de los ajustes declarados en plugin.json."""
@@ -168,6 +169,10 @@ def emit(event, **data):
                 handler(**data)
             except Exception:
                 print(f"plugin {ident}: falló en {event}\n{traceback.format_exc()}")
+    from . import temas
+    themed = temas.native()                      # el tema activo también se entera
+    if themed:
+        themed.send({"type": "event", "event": event, **data})
     if _handlers.get(event):
         threading.Thread(target=run, args=(list(_handlers[event]),), daemon=True).start()
 
@@ -230,6 +235,9 @@ def incompatible(meta):
         return "Requiere " + " o ".join(OS_NAMES.get(s, str(s)) for s in systems)
     if nums(meta.get("min_app", "")) > nums(DEV_VERSION):
         return f"Requiere FLACo! Local {meta['min_app']}"
+    built = meta.get("platforms") or []          # lo declaran los que traen parte nativa
+    if meta.get("native") and built and nativo.PLATFORM not in built:
+        return f"Sin versión nativa para {nativo.PLATFORM}"
     return ""
 
 def _version(folder):
@@ -289,7 +297,33 @@ def _find(bundled, user, data_root, only=None):
                     found[ident] = folder
     return found
 
+def _wire(ident, plugin):
+    """Manda a la parte nativa los eventos de la app."""
+    for event in EVENTS:
+        def send(event=event, **data):
+            plugin.native.send({"type": "event", "event": event, **data})
+        _handlers[event].append((ident, send))
+
+def _stop_native(ident):
+    info = LOADED.get(ident)
+    if info and info["plugin"].native:
+        info["plugin"].native.stop()
+
+def start_native(ident, info):
+    plugin = info["plugin"]
+    return nativo.Native(ident, info["folder"], info["native_name"], plugin.data_dir, plugin.settings())
+
+def _info(ident, meta, folder, plugin):
+    from . import temas
+    return {"name": meta.get("name", ident), "version": meta.get("version", ""),
+            "description": str(meta.get("description", "")), "folder": folder, "plugin": plugin,
+            "type": "theme" if meta.get("type") == "theme" else "plugin",
+            "native_name": str(meta.get("native") or ""), "colors": temas.colors(meta), "base": temas.base(meta),
+            "author": str(meta.get("author") or ", ".join(
+                str(a.get("name", "")) for a in meta.get("authors", []) if isinstance(a, dict)))}
+
 def _load_one(app, ident, folder, user, data_root):
+    plugin = None
     try:
         if not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", ident):
             raise ValueError("el nombre de la carpeta solo puede tener a-z, 0-9, - y _")
@@ -300,6 +334,7 @@ def _load_one(app, ident, folder, user, data_root):
         if reason:
             if user in folder.parents or data_root / "_unpacked" / "user" in folder.parents:
                 BLOCKED[ident] = {"id": ident, "name": str(meta.get("name", ident)), "reason": reason,
+                                  "type": "theme" if meta.get("type") == "theme" else "plugin",
                                   "version": str(meta.get("version", "")), "description": str(meta.get("description", ""))}
             return
         data = data_root / ident
@@ -307,22 +342,32 @@ def _load_one(app, ident, folder, user, data_root):
         fields = _schema(meta)
         plugin = Plugin(app, ident, folder, data)
         plugin.fields = fields
-        before = set(threading.enumerate())
-        main = folder / "main.py"
-        if main.exists():
-            spec = importlib.util.spec_from_file_location(f"flaco_plugin_{ident}", main)
-            module = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(module)
-            module.setup(plugin)
-        if set(threading.enumerate()) - before:
-            _threads.add(ident)
-        LOADED[ident] = {"name": meta.get("name", ident), "version": meta.get("version", ""),
-                         "description": str(meta.get("description", "")),
-                         "folder": folder, "web": {n for n in FILES if (folder / n).exists()},
-                         "plugin": plugin, "author": str(meta.get("author") or ", ".join(
-                         str(a.get("name", "")) for a in meta.get("authors", []) if isinstance(a, dict)))}
+        info = _info(ident, meta, folder, plugin)
+        if info["native_name"] and not (folder / nativo.binary(info["native_name"])).is_file():
+            raise ValueError(f"no trae el binario para {nativo.PLATFORM}")
+        if info["type"] == "theme":
+            info["web"] = set()                  # un tema no corre Python ni JavaScript
+        else:
+            before = set(threading.enumerate())
+            main = folder / "main.py"
+            if info["native_name"]:              # antes que main.py, que puede usar flaco.native
+                plugin.native = start_native(ident, info)
+                before = set(threading.enumerate())
+            if main.exists():
+                spec = importlib.util.spec_from_file_location(f"flaco_plugin_{ident}", main)
+                module = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(module)
+                module.setup(plugin)
+            if set(threading.enumerate()) - before:
+                _threads.add(ident)
+            if plugin.native:
+                _wire(ident, plugin)
+            info["web"] = {n for n in FILES if (folder / n).exists()}
+        LOADED[ident] = info
         print(f"plugin {ident}: cargado")
     except Exception:
+        if plugin and plugin.native:
+            plugin.native.stop()
         _forget(ident)
         FAILED.append(ident)
         print(f"plugin {ident}: no se pudo cargar\n{traceback.format_exc()}")
@@ -360,6 +405,10 @@ def reload_one(app, ident, bundled, user, data_root):
                 return "app"
             if ident in _unload:
                 safe(ident, _unload.pop(ident))
+            _stop_native(ident)
+            from . import temas
+            if temas.native(ident):                  # soltar el ejecutable antes de reemplazarlo
+                temas.stop()
             _forget(ident)
             LOADED.pop(ident, None)
             ROUTES.pop(ident, None)
@@ -373,6 +422,9 @@ def reload_one(app, ident, bundled, user, data_root):
                 _load_one(app, ident, folder, user, data_root)
             if ident in FAILED:
                 return "app"
+            from . import temas
+            if temas.active() == ident:
+                temas.start()
             if _started and ident in LOADED:
                 for owner, handler in _handlers["start"]:
                     if owner == ident:
@@ -383,7 +435,7 @@ def reload_one(app, ident, bundled, user, data_root):
 FILES = ("early.js", "ui.js", "ui.css")
 
 def _tags(name, template):
-    return "".join(template.format(f"/_plugins/{i}/{name}") for i, p in list(LOADED.items()) if (p["folder"] / name).exists())
+    return "".join(template.format(f"/_plugins/{i}/{name}") for i, p in list(LOADED.items()) if name in p["web"] and (p["folder"] / name).exists())
 
 def head_tags():
     return _tags("early.js", '<script src="{}"></script>')     # antes que la app
@@ -399,7 +451,9 @@ def _marca(path):
         return ""
 
 def register(app, bundled, root, data_root):
-    from flask import abort, jsonify, request, send_from_directory
+    from flask import Response, abort, jsonify, request, send_from_directory
+    from werkzeug.exceptions import NotFound
+    from werkzeug.routing import RoutingException
 
     @app.get("/_plugins")
     def plugin_list():
@@ -407,15 +461,18 @@ def register(app, bundled, root, data_root):
 
     @app.get("/_plugins/<ident>/<any('early.js', 'ui.js', 'ui.css'):name>")
     def plugin_file(ident, name):
-        if ident not in LOADED:
+        if ident not in LOADED or name not in LOADED[ident]["web"]:
             abort(404)
         return send_from_directory(LOADED[ident]["folder"], name, max_age=0)
 
     @app.get("/_plugins/status")
     def plugin_status():
         off = removed(root)
+        from . import temas
         return jsonify({"folder": str(root), "failed": [f for f in FAILED if f not in off], "blocked": [v for i, v in BLOCKED.items() if i not in off],
+                        "platform": nativo.PLATFORM, "theme": temas.active(),
                         "plugins": [{"id": i, "name": p["name"], "version": p["version"], "description": p["description"],
+                                     "type": p["type"], "native": bool(p["native_name"]), "colors": p["colors"], "base": p["base"],
                                      "author": p["author"], "icon_v": _marca(p["folder"] / "icon.svg"), "configurable": bool(p["plugin"].fields)} for i, p in list(LOADED.items()) if i not in off]})
 
     @app.route("/_plugins/<ident>/settings", methods=["GET", "POST"])
@@ -435,6 +492,10 @@ def register(app, bundled, root, data_root):
             (plugin.data_dir / "settings.json").write_text(json.dumps(values), "utf-8")
             if plugin._changed:
                 safe(ident, plugin._changed, values)
+            from . import temas
+            for native in (plugin.native, temas.native(ident)):
+                if native:
+                    native.send({"type": "settings", "settings": values})
         return jsonify({"fields": plugin.fields, "values": plugin.settings()})
 
     @app.get("/_plugins/<ident>/icon.svg")
@@ -465,11 +526,31 @@ def register(app, bundled, root, data_root):
 
     @app.route("/_plugins/<ident>/<path:rest>", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
     def plugin_route(ident, rest):
-        if ident not in LOADED or ident not in ROUTES:
+        if ident not in LOADED:
             abort(404)
-        view, args = ROUTES[ident].bind("localhost").match("/" + rest, method=request.method)
-        return view(**args)
+        if ident in ROUTES:                          # primero las rutas de Python
+            try:
+                view, args = ROUTES[ident].bind("localhost").match("/" + rest, method=request.method)
+                return view(**args)
+            except RoutingException as e:
+                if not isinstance(e, NotFound):
+                    raise
+        from . import temas
+        native = LOADED[ident]["plugin"].native or temas.native(ident)
+        if not native:
+            abort(404)
+        reply = native.request(request.method, "/" + rest, request.args.to_dict(), request.get_data(as_text=True))
+        if not reply:
+            return jsonify({"error": "la parte nativa no contestó"}), 502
+        try:
+            return Response(str(reply.get("body", "")), int(reply.get("status", 200)),
+                            content_type=str(reply.get("content_type", "application/json")))
+        except (TypeError, ValueError):
+            return jsonify({"error": "la parte nativa contestó mal"}), 502
 
     from . import tienda
+    from . import temas
     tienda.register(app, bundled, root, data_root)
+    temas.register(app, data_root)
     load(app, bundled, root, data_root)
+    temas.start()

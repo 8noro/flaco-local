@@ -1,0 +1,8 @@
+[workspace]
+members = ["flaco-plugin", "ejemplo-escuchas", "ejemplo-atardecer"]
+resolver = "2"
+
+[profile.release]
+strip = true
+lto = true
+opt-level = "s"

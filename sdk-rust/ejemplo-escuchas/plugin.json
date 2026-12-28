@@ -1,0 +1,2 @@
+{"api": 1, "name": "Escuchas", "version": "1.0", "native": "escuchas", "min_app": "3.73",
+ "author": "Oron_8", "description": "Ejemplo en Rust: cuenta los temas que escuchaste."}

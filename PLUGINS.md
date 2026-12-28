@@ -108,6 +108,25 @@ Add `"settings"` to `plugin.json` and a "Configure" button shows up:
 - `flaco.settings()` returns the values and `flaco.on_settings(function)` tells you when they are saved.
 - If your plugin starts threads, stop them in `flaco.on_unload(function)` so it can update without a restart.
 
+## Themes
+
+A theme is a package with `"type": "theme"`. It runs no Python or JavaScript: only colors, CSS and assets.
+
+```json
+{"api": 1, "type": "theme", "name": "Marea", "version": "1.0", "min_app": "3.73", "base": "dark",
+ "colors": {"bg": "#0a141c", "s1": "#101e29", "s2": "#182a38", "s3": "#24394a",
+            "tx": "#e8f4f8", "mu": "#8fabb9", "acc": "#3fd0c9"}}
+```
+
+- Colors are `#rrggbb`: `bg` background, `s1` to `s3` surfaces, `tx` text, `mu` secondary text, `acc` accent (leave it out to keep the cover color), `like`.
+- `base` is `dark` or `light`. The store preview is drawn from these colors.
+- Optional `theme.css` (next to `plugin.json`) for anything else; `url(...)` works with files in the package.
+- One theme is active at a time and it changes without reloading.
+
+## Native code (Rust)
+
+Plugins and themes can ship a native program. See [NATIVO.md](./NATIVO.md).
+
 ## Publish it in the store
 
 - **Requirements:** `"os": ["windows"]` (or `linux`, `macos`; leave it out to support all) and `"min_app": "3.46"`.

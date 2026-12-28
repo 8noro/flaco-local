@@ -1,0 +1,3 @@
+{"api": 1, "type": "theme", "name": "Atardecer", "version": "1.0", "native": "atardecer", "min_app": "3.73",
+ "author": "Oron_8", "description": "Ejemplo en Rust: un tema cuyo acento cambia con cada canción.",
+ "colors": {"bg": "#1a1016", "s1": "#24161f", "s2": "#31202b", "s3": "#43303b", "tx": "#fbeee9", "mu": "#bfa3a6", "acc": "#ff9e64"}}

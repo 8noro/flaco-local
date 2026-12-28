@@ -1,0 +1,8 @@
+[package]
+name = "flaco-plugin"
+version = "0.1.0"
+edition = "2021"
+description = "SDK para plugins y temas nativos de FLACo! Local"
+
+[dependencies]
+serde_json = "1"
