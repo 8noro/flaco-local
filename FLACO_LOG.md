@@ -1,5 +1,9 @@
 # Log FLACo! Local
 
+## 3.76
+- «Me gusta»: los temas de CD van en la misma lista que el resto, con la misma fila y la calidad «CD 44.1/16». Sin el disco puesto, solo portada y texto en gris.
+- Esos temas cuentan en el total y entran en Reproducir, Aleatorio y la cola; los que no tienen su disco puesto se saltean.
+
 ## 3.75
 - Los temas usan la extensión `.flacth` (mismo zip que `.flacpl`). Los temas `.flacpl` ya instalados siguen andando.
 

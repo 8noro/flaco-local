@@ -215,9 +215,10 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 /* la fuente va con la app: «Segoe UI» no existe en Linux y cada PC ponía otra */
 body{font-family:"FLACo Inter",system-ui,sans-serif}
 .cdtl [data-more]{visibility:hidden}
-.cdlk{margin-top:30px}.cdlk h3{margin:0 0 8px}.cdlk .cdt img{width:40px;height:40px;border-radius:6px;object-fit:cover}
-.cdlk .cdt em{font-style:normal;opacity:.6;font-size:12.5px}.cdlk .cdt{transition:opacity .4s,filter .4s}
-.cdlk .cdt.off{opacity:.4;filter:grayscale(1)}
+/* temas de CD en «Me gusta»: filas normales; sin el disco puesto, solo portada y texto en gris */
+.tr.cdtr [data-more]{visibility:hidden}
+.tr.cdtr .tci,.tr.cdtr .ttx{transition:opacity .4s,filter .4s}
+.tr.cdtr.off .tci,.tr.cdtr.off .ttx{opacity:.45;filter:grayscale(1)}
 .wiiclose{margin-top:18px;padding:6px 10px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;font-size:12px;opacity:.38;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:opacity .25s,visibility .25s}
 .wiiclose .i{width:13px;height:13px;transform:rotate(180deg)}
 .wiiclose:hover,.wiiclose:focus-visible{opacity:.85}
@@ -428,16 +429,42 @@ toggleLike=async function(id){if(id>=0)return cdToggle(id);
  syncHearts();if(!old)$$('[data-like="'+id+'"] svg').forEach(s=>s.classList.add('pop'));
  try{await cdLikePost(id,old?null:CDL.all[id])}catch(e){if(old){CDL.all[id]=old;S.liked.add(id)}else{delete CDL.all[id];S.liked.delete(id)}syncHearts();toast('No se pudo guardar el me gusta')}
  if(S.view.kind==='liked')cdLikedDraw()};
-function cdLikedDraw(){if(S.view.kind!=='liked')return;let box=$('#cdlk');
+function cdLikedDraw(){if(S.view.kind!=='liked')return;const tl=$('#view .tl');if(!tl)return;
  const list=Object.values(CDL.all).sort((a,b)=>a.album.localeCompare(b.album)||a.disc.localeCompare(b.disc)||a.n-b.n);
- const none=$('#view .tl .empty');if(none)none.style.display=list.length?'none':'';
- if(!list.length){if(box)box.remove();return}
- if(!box){box=document.createElement('div');box.id='cdlk';box.className='cdlk';const tl=$('#view .tl');if(tl&&none)tl.before(box);else $('#view').appendChild(box)}
- box.innerHTML='<h3>De tus CD</h3>'+list.map(x=>{const on=x.disc===CD.disc,art='/_local/api/cd/cover?'+new URLSearchParams({id:x.mbid,artist:x.artist,album:x.album});
-  return `<div class="cdt${on?'':' off'}" data-cdlk="${x.id}" role="button" tabindex="0" title="${on?'Reproducir':'Poné este CD para escucharlo'}"><img src="${esc(art)}" alt="" onerror="this.onerror=null;this.src=CDNOART"><span>${esc(x.title)}<br><em>${esc(x.artist)} · ${esc(x.album)}</em></span><em>CD</em><button class="rbt like on" data-like="${x.id}" aria-label="Quitar me gusta">${ic('heart','',true)}</button><em>${fmt(x.dur)}</em></div>`}).join('')}
-document.addEventListener('click',e=>{const r=e.target.closest('[data-cdlk]');if(!r||e.target.closest('button'))return;const x=CDL.all[r.dataset.cdlk];if(!x)return;
- if(x.disc!==CD.disc||!CD.d||!CD.d.tracks.length){toast('Poné el CD «'+x.album+'» para escucharlo');return}
- const q=cdTracks(),i=q.findIndex(t=>t.cd===x.n);if(i>=0)setQueue(q,i)});
+ $$('.cdtr',tl).forEach(r=>r.remove());
+ const lib=S.view.tracks.filter(t=>!t.cdLiked),base=lib.length,puesto=CD.d&&CD.d.tracks&&CD.d.tracks.length?cdTracks():[];
+ /* cuentan como un tema más; sin su disco puesto quedan marcados (cdOff) y la cola los saltea */
+ const mios=list.map(x=>{const t=x.disc===CD.disc&&puesto.find(p=>p.cd===x.n);
+  return t?{...t,id:x.id,cdLiked:true}:{id:x.id,cd:x.n,cdOff:true,cdLiked:true,title:x.title,artist:x.artist,album:x.album,album_id:-1,artist_id:0,dur:x.dur,std:true,src:'CD · 16 bit / 44,1 kHz',src_short:'CD 44.1/16'}});
+ S.view.tracks=lib.concat(mios);
+ const meta=$$('#view .plmeta span'),n=S.view.tracks.length;
+ if(meta.length>1){meta[meta.length-2].textContent=n+(n===1?' canción':' canciones');meta[meta.length-1].textContent=totalTime(S.view.tracks.reduce((a,t)=>a+t.dur,0))}
+ const none=$('.empty',tl);if(none)none.style.display=list.length?'none':'';
+ if(!list.length)return;
+ /* van en la misma lista y con la misma fila que el resto (trow), siguiendo la numeración */
+ let html=mios.map((t,k)=>trow(t,base+k,true,true)).join('');
+ if(!$('.tr.lh',tl))html=`<div class="tr hd lh cdtr"><span class="ix">#</span><span>Título</span><span></span><span></span><span class="qcw">Calidad</span><span></span><span></span><span class="du">${ic('clock','sm')}</span></div>`+html;
+ const box=document.createElement('div');box.innerHTML=html;
+ let k=0;[...box.children].forEach(r=>{
+  if(!r.classList.contains('hd')){const x=list[k],off=mios[k].cdOff,img=$('.tci',r);
+   r.classList.add('cdtr');if(off)r.classList.add('off');r.title=off?'Poné este CD para escucharlo':'';
+   r.style.setProperty('--i',Math.min(base+k,20));
+   img.removeAttribute('data-go');img.removeAttribute('title');img.onerror=()=>{img.onerror=null;img.src=CDNOART};
+   img.src='/_local/api/cd/cover?'+new URLSearchParams({id:x.mbid,artist:x.artist,album:x.album});k++}
+  tl.appendChild(r)});
+ vSync()}
+/* clic en un tema sin su disco: avisa y no toca lo que está sonando */
+document.addEventListener('click',e=>{const r=e.target.closest&&e.target.closest('.tr.cdtr.off');if(!r||e.target.closest('button'))return;
+ e.stopPropagation();const t=S.view.tracks[+r.dataset.i];if(t)toast('Poné el CD «'+t.album+'» para escucharlo')},true);
+/* Reproducir, Aleatorio y «Añadir a la cola» saltean los temas sin disco */
+const cdSetQueue=setQueue;
+setQueue=function(list,start){const hay=list.filter(t=>!t.cdOff);
+ if(hay.length!==list.length){if(!hay.length){toast('Poné el CD para escucharlo');return}
+  let t=list[start];if(!t||t.cdOff)t=S.shuffle?hay[Math.random()*hay.length|0]:list.slice(start).find(x=>!x.cdOff)||hay[0];
+  start=hay.indexOf(t);list=hay}
+ return cdSetQueue(list,start)};
+const cdQAdd=qAdd;
+qAdd=function(ts,next){const hay=ts.filter(t=>!t.cdOff);if(!hay.length){toast('Poné el CD para escucharlo');return}return cdQAdd(hay,next)};
 const cdVLiked=vLiked;
 vLiked=async function(){await cdVLiked();cdLikedDraw()};
 
